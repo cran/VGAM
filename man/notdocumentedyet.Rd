@@ -11,6 +11,20 @@
 %
 %
 %
+% 202611;
+\alias{dofzeta}
+\alias{zetainv}
+\alias{zeta1link}
+\alias{dzagenpois0}
+\alias{rzagenpois0}
+\alias{ztgenpoisson0}
+\alias{is.non0}
+% 202607;
+\alias{derivmat9}
+% 202605; for lr.test() work >> chisq.test():
+%\alias{lr.test}
+\alias{dNB1}
+\alias{rNB1}
 % 202511
 %\alias{wsdm.glm}
 %\alias{cops.glm}

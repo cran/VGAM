@@ -1,6 +1,5 @@
-# These functions are
-# Copyright (C) 1998-2025 T.W. Yee, University of Auckland.
-# All rights reserved.
+# 1998-2026 T. W. Yee, University of Auckland.
+
 
 
 
@@ -3458,7 +3457,7 @@ trplot.qrrvglm <-
            asp = NULL,   # 20251017
            check.ok = TRUE, ...) {
   F <- FALSE; T <- TRUE
-  coef.obj <- Coef(object)  # use defaults for those 2 args
+  coef.obj <- Coef(object)  # use defaults 4those 2 args
   if (coef.obj@Rank != 1)
     stop("object must be a rank-1 model")
   fv <- fitted(object)
@@ -3475,7 +3474,7 @@ trplot.qrrvglm <-
   } else
   if (is.numeric(which.species)) {
     which.species.numer <- which.species
-    which.species <- sppNames[which.species.numer]  # Convert to char
+    which.species <- sppNames[which.species.numer]
   } else {
      which.species.numer <- match(which.species, sppNames)
   }
@@ -3490,23 +3489,23 @@ trplot.qrrvglm <-
     stop("trajectory plots allowable only ",
          "for noRRR = ~ 1 models")
 
-      first.spp  <- iam(1, 1, M = M, both = T,
-                        diag = F)$row.index
-      second.spp <- iam(1, 1, M = M, both = T,
-                        diag = F)$col.index
+  first.spp  <- iam(1, 1, M = M, both = TRUE,
+                    diag = F)$row.index
+  second.spp <- iam(1, 1, M = M, both = TRUE,
+                    diag = F)$col.index
   myxlab <- if (length(which.species.numer) == 2) {
               paste("Fitted value for",
               if (is.character(which.species.numer))
                   which.species.numer[1] else
                   sppNames[which.species.numer[1]])
-               } else "Fitted value for 'first' species"
+            } else "Fitted value for 'first' species"
   myxlab <- if (length(xlab)) xlab else myxlab
   myylab <- if (length(which.species.numer) == 2) {
               paste("Fitted value for",
               if (is.character(which.species.numer))
                   which.species.numer[2] else
                   sppNames[which.species.numer[2]])
-               } else "Fitted value for 'second' species"
+            } else "Fitted value for 'second' species"
   myylab <- if (length(ylab)) ylab else myylab
   if (!add) {
     xxx <- if (axes.equal) fv[,which.species.numer] else

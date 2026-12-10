@@ -1,6 +1,4 @@
-# These functions are
-# Copyright (C) 1998-2025 T.W. Yee, University of Auckland.
-# All rights reserved.
+# 1998-2026 T. W. Yee, University of Auckland.
 
 
 
@@ -11,6 +9,947 @@
 
 
 
+
+
+
+
+
+
+ is.flated <-
+  function(y, object,
+           level = 0.05,  # confint
+           alternative = c("two.sided", "less",
+                           "greater"),
+           ... ) {
+  if (!is.Numeric(y, length.arg = 1))
+    stop("bad input for argument 'y'")
+  if (!is.Numeric(level, length.arg = 1) ||
+     level <= 0 || 1 <= level)
+    stop("bad input for argument 'level'")
+  alternative <- match.arg(alternative,
+    c("two.sided", "less", "greater"))[1]
+  if (!is(object, "vglm")) 
+    stop("'object' is not a 'vglm' object")
+
+  infos <- object@family@infos()
+  yflated <- with(infos, yflated)
+  okff <- is.numeric(yflated) && all(yflated == y)
+  if (!okff)
+    stop("Not a congruent family--link pair")
+
+  csobj <- coef(summary(object))
+  if (ncol(csobj) != 4) 
+    stop("summary() should return a 4-col Wald table")
+  if (colnames(csobj)[4] != "Pr(>|z|)") 
+    stop("The 4th column should be headed 'Pr(>|z|)'")
+  okrn <- c("(Intercept)", "(Intercept):1")
+  if (length(intersect(rownames(csobj)[1], okrn)) == 0)
+    stop("The first row name should be one of: ", okrn)
+  pval2 <- csobj[1, 4]
+  estim <- csobj[1, 1]
+
+  pval2 <- switch(alternative,
+         "two.sided" = pval2 < level,
+         "less" = if (estim <= 0)
+                    pval2 / 2 <= level else NA,
+         "greater" = if (estim >= 0)
+                    pval2 / 2 <= level else NA,
+         stop("'alternative' unmatched"))
+  pval2
+}  # is.flated
+
+
+
+
+
+ is.0flated <-
+  function(object,
+           level = 0.05,
+           alternative = c("two.sided", "less",
+                           "greater"),
+           ... ) {
+   is.flated(0, object = object, level = level,
+              alternative =  alternative, ... )
+}  # is.0flated
+
+
+
+
+ if (FALSE)
+ is.0flat <-
+  function(object,
+           level = 0.05,
+           alternative = c("two.sided", "less",
+                           "greater"),
+           ... ) {
+   is.0flated(object, level = level,
+              alternative = alternative, ... )
+}  # is.0flat
+
+
+
+
+
+
+ is.0inflated <-
+ is.0inf <-
+  function(object,
+           level = 0.05,
+           ... ) {
+   is.0flated(object, level = level,
+              alternative = "greater", ... )
+}  # is.0inf, is.0inflated 
+
+
+
+
+
+
+ is.0deflated <-
+ is.0def <-
+  function(object,
+           level = 0.05,
+           ... ) {
+   is.flated(0, object, level = level,
+             alternative = "less", ... )
+}  # is.0def, is.0deflated 
+
+
+
+
+
+
+
+ rztgenpois0 <-
+  function(n, theta, lambda = 0) {
+  y <- rgenpois0(n, theta = theta, lambda = lambda)
+  ind <- y == 0
+  if ((N <- sum(ind)) > 0) {
+    LLL <- length(y)
+  if (length(theta)  < LLL) theta  <- rep_len(theta,  LLL)
+  if (length(lambda) < LLL) lambda <- rep_len(lambda, LLL)
+    y[ind] <-
+      qgenpois0(runif(N, dgenpois0(0, theta = theta[ind],
+                                   lambda = lambda[ind]),
+                      1),
+                lambda = lambda[ind],
+                theta  = theta[ind])
+  }
+  y
+}  # rgenpois0
+
+
+
+
+
+
+
+
+
+
+ dzagenpois0 <-
+  function(x, theta, lambda, pobs0 = 0, log = FALSE) {
+  if (!isFALSE(log.arg <- log) && !isTRUE(log))
+    stop("bad input for argument 'log'")
+  rm(log)
+
+  LLL <- max(length(x), length(lambda),
+             length(theta), length(pobs0))
+  if (length(x)      < LLL) x      <- rep_len(x,      LLL)
+  if (length(theta ) < LLL) theta  <- rep_len(theta,  LLL)
+  if (length(lambda) < LLL) lambda <- rep_len(lambda, LLL)
+  if (length(pobs0)  < LLL) pobs0  <- rep_len(pobs0,  LLL)
+  ans <- rep_len(0.0, LLL)
+
+  if (!is.Numeric(pobs0) ||  # yettodo: allow NAs
+      any(pobs0 < 0) || any(pobs0 > 1))
+    stop("argument 'pobs0' must be in [0,1]")
+
+  index0 <- (x == 0)
+  if (log.arg) {
+    ans[ index0] <- log(pobs0[index0])
+    ans[!index0] <- log1p(-pobs0[!index0]) +
+      dztgenpois0(x[!index0], theta = theta[!index0],
+                  lambda[!index0], log = TRUE)
+  } else {
+    ans[ index0] <- pobs0[index0]
+    ans[!index0] <- (1 - pobs0[!index0]) *
+      dztgenpois0(x[!index0], theta = theta[!index0],
+                  lambda[!index0])
+  }
+  ans
+}  # dzagenpois0
+
+
+
+
+
+
+ rzagenpois0 <-
+  function(n, theta, lambda = 0, pobs0 = 0) {
+  y <- runif(n)
+  LLL <- length(y)
+  if (length(theta)  < LLL) theta  <- rep_len(theta,  LLL)
+  if (length(lambda) < LLL) lambda <- rep_len(lambda, LLL)
+  if (length(pobs0 ) < LLL) pobs0  <- rep_len(pobs0,  LLL)
+  ind <- y > pobs0
+  y[!ind] <- 0
+  if ((N <- sum(ind)) > 0) {
+    y[ind] <-
+      qgenpois0(runif(N, dgenpois0(0, theta = theta[ind],
+                                   lambda = lambda[ind]),
+                      1),
+                lambda = lambda[ind],
+                theta  = theta[ind])
+  }
+  y
+}  # rzagenpois0
+
+
+
+
+
+
+
+
+ zagenpoisson0 <-
+  function(lpobs0 = "lognegloglink",  # Nonstandard
+           ltheta = "loglink",
+           llambda = "logitlink",
+           type.fitted = c("mean", "lambda", "pobs0"),
+           parallel = TRUE,  #20261124, for eta[, 1:2]
+           H1trick = TRUE,  #20261124
+           ipobs0 = NULL,  #20261124
+           zero = "lambda",
+           itheta = NULL,
+           ilambda = NULL,  # use.approx = TRUE,
+           imethod = 1
+          ) {
+
+  if (!isFALSE(H1trick) && !isTRUE(H1trick))
+    stop("bad input for argument 'H1trick'")
+
+  if (is.character(lpobs0))
+    lpobs0 <- substitute(y9, list(y9 = lpobs0))
+  lpobs.0 <- as.list(substitute(lpobs0))
+  epobs.0 <- link2list(lpobs.0)
+  lpobs.0 <- attr(epobs.0, "function.name")
+
+
+
+
+  if (is.character(ltheta))
+    ltheta <- substitute(y9, list(y9 = ltheta))
+  ltheta <- as.list(substitute(ltheta))
+  etheta <- link2list(ltheta)
+  ltheta <- attr(etheta, "function.name")
+
+  if (is.character(llambda))
+    llambda <- substitute(y9, list(y9 = llambda))
+  llambda <- as.list(substitute(llambda))
+  elambda <- link2list(llambda)
+  llambda <- attr(elambda, "function.name")
+
+
+  if (!is.Numeric(imethod, length.arg = 1,
+          integer.valued = TRUE, positive = TRUE) ||
+     any(imethod > 3))
+    stop("argument 'imethod' must have values from 1:3")
+
+
+  type.fitted <- match.arg(type.fitted,
+                 c("mean", "lambda", "pobs0"))[1]
+
+
+
+  yflated <- if (isTRUE(parallel) && H1trick)
+             0 else NULL
+
+
+  new("vglmff",
+  blurb = c("Zero-altered GP-0 distribution\n",
+            "(Bernoulli and ZT-GP0 conditional ",
+            "model)\n\n",
+            "Links:    ",
+  namesof("pobs0",  lpobs.0, epobs.0, tag = FALSE), ", ",
+  namesof("theta",  ltheta,  etheta,  tag = FALSE), ", ",
+  namesof("lambda", llambda, elambda, tag = FALSE)),
+ constraints = eval(substitute(expression({
+
+    parmat <- kronecker(diag(M / 3),  # M1 == 3
+              rbind(c(1, 0),
+                    c(1, 0),
+                    c(0, 1)))
+    constraints <-
+      cm.VGAM(parmat, x = x, bool = .parallel ,
+              apply.int = TRUE,  #20261123
+              constraints = constraints)
+
+    if ( .H1trick ) {
+      if (!any(names(constraints) == "(Intercept)"))
+        stop("the intercept term is missing")
+      constraints[["(Intercept)"]] <-
+        kronecker(diag(M / 3),  # M1 == 3
+                  -rbind(c(1, 1,  0),
+                         c(0, 1,  0),
+                         c(0, 0, -1)))
+    }
+  
+    constraints <- cm.zero.VGAM(constraints, x = x,
+                   .zero , M = M, M1 = 3,
+                   predictors.names = predictors.names)
+  }),
+  list( .zero = zero, .H1trick = H1trick,
+        .parallel = parallel ))),
+
+  infos = eval(substitute(function(...) {
+    list(M1 = 3,
+         Q1 = 1,
+         dpqrfun = "zagenpois0",
+         expected = TRUE,
+         multipleResponses = TRUE,
+         H1trick = .H1trick ,
+         parallel = .parallel ,
+         yflated = .yflated ,
+         parameters.names = c("pobs0", "theta", "lambda"),
+         type.fitted  = .type.fitted ,
+         imethod = .imethod ,
+         zero = .zero )
+  },
+  list( .zero = zero, .type.fitted = type.fitted,
+        .yflated = yflated,
+        .parallel = parallel, .H1trick = H1trick,
+        .imethod = imethod ))),
+
+  initialize = eval(substitute(expression({
+    temp5 <-
+    w.y.check(w = w, y = y,
+              Is.nonnegative.y = TRUE,
+              Is.integer.y = TRUE,
+              ncol.w.max = Inf,  # 1,
+              ncol.y.max = Inf,  # 1,
+              out.wy = TRUE,
+              colsyperw = 1,
+              maximize = TRUE)
+    w <- temp5$w
+    y <- temp5$y
+
+    extra$M1 <- M1 <- 3
+    extra$NOS <- extra$ncoly <- ncoly <- NOS <- ncol(y)
+    M <- M1 * ncoly
+    extra$y0 <- y0 <- ifelse(y == 0, 1, 0)
+    extra$skip.these <- skip.these <-
+      matrix(as.logical(y0), n, NOS)
+    extra$type.fitted <- ( .type.fitted )
+    extra$colnames.y  <- colnames(y)
+    mynames1 <- param.names("pobs0",  NOS, skip1 = TRUE)
+    mynames2 <- param.names("theta",  NOS, skip1 = TRUE)
+    mynames3 <- param.names("lambda", NOS, skip1 = TRUE)
+
+    predictors.names <-
+ c(namesof(mynames1, .lpobs.0 , .epobs.0 , tag = FALSE),
+   namesof(mynames2, .ltheta  , .etheta  , tag = FALSE),
+   namesof(mynames3, .llambda , .elambda , tag = FALSE))
+    predictors.names <- predictors.names[
+        interleave.VGAM(M, M1 = M1)]
+
+    imethod <- as.vector( .imethod )
+    init.lambda <- init.theta <- matrix(0, n, NOS)
+    for (spp. in 1: NOS) {
+      meay.w <- weighted.mean(y[, spp.], w[, spp.])
+      mid.yw <- if (imethod == 1)  # Central tendency
+        meay.w else if (imethod == 3) {
+        median(y[, spp.]) + 0.5  # Ignores 'w'
+     } else meay.w * 0.5  # Resistant to outliers?
+        
+      vary.w <- c(cov.wt(cbind(y[, spp.]),
+                         wt = w[, spp.])$cov) + 0.5
+
+      if ((disppar.index <- vary.w / meay.w) < 0.5)
+        warning("Response ", spp. , " is underdispersed",
+     ". Numerical problems will probably arise.") else
+      if (disppar.index < 0.875)
+        warning("Response ", spp. , " looks underdisp",
+                "ersed. Numerical problems may arise.")
+      i..lambda <- 1 - sqrt((mid.yw + 0.5) / vary.w)
+      i..lambda <- min(max(i..lambda, 0.01), 0.99)
+      i...theta <- (1 - i..lambda) * (mid.yw + 0.5)
+
+      init.theta[, spp.]  <- i...theta
+      init.lambda[, spp.] <- i..lambda
+    }  # for spp.
+
+    if (!length(etastart)) {
+      if (length( .ilambda ))  # Possible overwrite
+        init.lambda <-
+          matrix( .ilambda , n, NOS, byrow = TRUE)
+
+      if (length( .itheta ))  # Possible overwrite
+        init.theta  <-
+          matrix( .itheta  , n, NOS, byrow = TRUE)
+
+
+      init.pobs0 <- if (length( .ipobs0 ))
+        .ipobs0 else
+        (0.5 + w * y0) / (1 + w)
+
+
+
+      etastart <- cbind(
+        theta2eta(init.pobs0,  .lpobs.0 , .epobs.0 ),
+        theta2eta(init.theta,  .ltheta  , .etheta  ),
+        theta2eta(init.lambda, .llambda , .elambda ))
+      etastart <- etastart[, interleave.VGAM(
+          M, M1 = M1), drop = FALSE]
+    }
+  }),
+ list( .lpobs.0 = lpobs.0,
+       .epobs.0 = epobs.0, .ipobs0  = ipobs0,
+       .ltheta  = ltheta,  .llambda = llambda,
+       .etheta  = etheta,  .elambda = elambda,
+       .itheta  = itheta,  .ilambda = ilambda,
+       .imethod = imethod,
+       .type.fitted = type.fitted )) ),
+  linkinv = eval(substitute(function(eta, extra = NULL) {
+    NOS <- NCOL(eta) / c(M1 = 3)
+   type.fitted <- if (length(extra$type.fitted))
+     extra$type.fitted else {
+     warning("no 'type.fitted'. Returning 'mean'.")
+     "mean"
+   }
+
+    type.fitted <- match.arg(type.fitted,
+                     c("mean", "lambda", "pobs0"))[1]
+
+    pobs.0 <- eta2theta(eta[, c(TRUE, FALSE, FALSE)],
+                        .lpobs.0 , earg = .epobs.0 )
+    theta  <- eta2theta(eta[, c(FALSE, TRUE, FALSE)],
+                        .ltheta  , earg = .etheta  )
+    lambda <- eta2theta(eta[, c(FALSE, FALSE, TRUE)],
+                        .llambda , earg = .elambda )
+    ans <- switch(type.fitted,
+       "pobs0"     = pobs.0,  # P(Y=0)
+       "mean"      = (1 - pobs.0) * theta / (1 - lambda),
+       "lambda"    = lambda)
+    label.cols.y(ans, colnames.y = extra$colnames.y,
+                 NOS = NOS) 
+ },
+ list( .lpobs.0 = lpobs.0, .epobs.0 = epobs.0,
+       .ltheta  = ltheta,  .llambda = llambda,
+       .etheta  = etheta,  .elambda = elambda ))),
+  last = eval(substitute(expression({
+    M1 <- 3
+    temp.names <- c(mynames1, mynames2, mynames3)
+    temp.names <- temp.names[interleave.VGAM(M1 *
+                             ncoly, M1 = M1)]
+
+    misc$link <- rep_len( .llambda , M1 * ncoly)
+    misc$earg <- vector("list", M1 * ncoly)
+    names(misc$link) <-
+    names(misc$earg) <- temp.names
+    for (ii in 1:ncoly) {
+      misc$link[[M1*ii-2]] <- as.vector( .lpobs.0 )
+      misc$link[[M1*ii-1]] <- as.vector( .ltheta  )
+      misc$link[[M1*ii  ]] <- as.vector( .llambda )
+      misc$earg[[M1*ii-2]] <- as.vector( .epobs.0 )
+      misc$earg[[M1*ii-1]] <- as.vector( .etheta  )
+      misc$earg[[M1*ii  ]] <- as.vector( .elambda )
+    }
+  }),
+ list( .lpobs.0 = lpobs.0, .epobs.0 = epobs.0,
+       .ltheta  = ltheta,  .llambda = llambda,
+       .etheta  = etheta,  .elambda = elambda,
+       .imethod = imethod ))),
+  loglikelihood = eval(substitute(
+    function(mu, y, w, residuals = FALSE, eta,
+             extra = NULL, summation = TRUE) {
+    pobs.0 <- eta2theta(eta[, c(TRUE, FALSE, FALSE)],
+                        .lpobs.0 , earg = .epobs.0 )
+    theta  <- eta2theta(eta[, c(FALSE, TRUE, FALSE)],
+                        .ltheta  , earg = .etheta  )
+    lambda <- eta2theta(eta[, c(FALSE, FALSE, TRUE)],
+                        .llambda , earg = .elambda )
+    if (residuals) {
+      stop("loglikelihood resids not implemented yet")
+    } else {
+      ll.elts <- dzagenpois0(y, pobs0 = pobs.0,
+        theta = theta, lambda = lambda, log = TRUE)
+      if (summation) {
+        sum(ll.elts)
+      } else {
+        ll.elts
+      }
+    }
+  },
+  list( .lpobs.0 = lpobs.0, .epobs.0 = epobs.0,
+        .ltheta  = ltheta,  .llambda = llambda,
+        .etheta  = etheta,  .elambda = elambda ))),
+  vfamily = c("zagenpoisson0"),
+  validparams = eval(substitute(function(eta, y, extra = NULL) {
+    pobs.0 <- eta2theta(eta[, c(TRUE, FALSE, FALSE)],
+                        .lpobs.0 , earg = .epobs.0 )
+    theta  <- eta2theta(eta[, c(FALSE, TRUE, FALSE)],
+                        .ltheta  , earg = .etheta  )
+    lambda <- eta2theta(eta[, c(FALSE, FALSE, TRUE)],
+                        .llambda , earg = .elambda )
+    Lbnd <- 0  # pmax(-1, -theta / mmm)
+    okay1 <- all(is.finite(lambda)) &&
+             all(Lbnd < lambda & lambda < 1) &&
+             all(is.finite(theta )) && all(0 < theta) &&
+             all(is.finite(pobs.0)) &&
+             all(0 < pobs.0 & pobs.0 < 1)
+    okay1
+  },
+  list( .lpobs.0 = lpobs.0, .epobs.0 = epobs.0,
+        .ltheta  = ltheta,  .llambda = llambda,
+        .etheta  = etheta,  .elambda = elambda ))),
+  deriv = eval(substitute(expression({
+    M1  <- 3
+    NOS <- ncol(eta) / M1
+    y0 <- extra$y0
+    TF1 <- c(TRUE, FALSE, FALSE)  # So dim(pobs.0) > 1
+    TF2 <- c(FALSE, TRUE, FALSE)
+    TF3 <- c(FALSE, FALSE, TRUE)
+    skip <- extra$skip.these
+
+    phimat <-
+    pobs.0 <- eta2theta(eta[, TF1, drop = FALSE],
+                        .lpobs.0 , earg = .epobs.0 )
+    theta  <- eta2theta(eta[, TF2, drop = FALSE],
+                        .ltheta  , earg = .etheta  )
+    lambda <- eta2theta(eta[, TF3, drop = FALSE],
+                        .llambda , earg = .elambda )
+
+
+    temp6 <-  expm1( theta)  # 20261121
+    temp8 <- -expm1(-theta)  # 20261124; Pr(Y > 0)
+    dl.dtheta  <- -1 +  # Usual
+        (y - 1) / (theta + y * lambda) + 1 / theta
+    dl.dtheta  <- dl.dtheta  - 1 / temp6  # Adjustment
+    dl.dlambda <- -y + y*(y-1) / (theta+y*lambda)
+    dTHETA.deta  <- dtheta.deta(theta,  .ltheta ,
+                                .etheta )
+    dlambda.deta <- dtheta.deta(lambda, .llambda ,
+                                .elambda )
+
+
+
+
+    dl.dphimat <- -1 / (1 - phimat)  # For y > 0 obsns
+    for (spp. in 1:NOS) {
+      dl.dphimat[skip[, spp.], spp.] <-
+        1 / phimat[skip[, spp.], spp.]
+      dl.dlambda[skip[, spp.], spp.] <- 0
+      dl.dtheta[skip[, spp.], spp.] <- 0
+    }
+
+
+
+
+    mu.phi0 <- phimat
+    temp3 <- if ( .lpobs.0 == "logitlink") {
+      c(w) * (y0 - mu.phi0)
+    } else {
+      c(w) * dl.dphimat *
+      dtheta.deta(mu.phi0, .lpobs.0 , .epobs.0 )
+    }
+
+
+
+
+
+    myderiv <- cbind(
+      temp3,
+      c(w) * dl.dtheta  * dTHETA.deta ,
+      c(w) * dl.dlambda * dlambda.deta)
+    myderiv <- myderiv[, interleave.VGAM(M, M1 = M1)]
+    myderiv
+  }),
+  list( .lpobs.0 = lpobs.0, .epobs.0 = epobs.0,
+        .ltheta  = ltheta,  .llambda = llambda,
+        .etheta  = etheta,  .elambda = elambda ))),
+  weight = eval(substitute(expression({
+    wz <- matrix(0, n, M + M-1)  # HBW = 2; zz
+
+
+    mu.phi0 <- phimat   # phi0  # pobs0  # phi0
+    tmp100 <- mu.phi0 * (1 - mu.phi0)
+    wz[, (1:NOS)*M1 - 2] <-
+    if ( .lpobs.0 == "logitlink" &&
+         is.empty.list( .epobs.0 )) {
+        cbind(c(w) * tmp100)
+    } else {
+      cbind(c(w) * (1 / tmp100) *
+            dtheta.deta(mu.phi0, .lpobs.0 , .epobs.0 )^2)
+    }
+
+
+
+
+
+
+    ned2l.dlambda2 <-   # Usual EIM
+        theta / (1 - lambda) +
+        2 * theta / (theta + 2 * lambda)
+    ned2l.dlambda2 <- (1 - phimat) *   # Adjust
+    ned2l.dlambda2 / temp8  # Adjust
+  
+
+
+    ned2l.dtheta2 <-   # Usual EIM
+        1 / theta - lambda / (theta + 2 * lambda)
+    ned2l.dtheta2 <- (1 - phimat) *    # Adjust
+   (ned2l.dtheta2 - 1 / temp6) / temp8
+
+
+
+    ned2l.dthetalambda <-  # Usual EIM
+        (1 + 1 / temp6) * theta / (theta + 2 * lambda)
+    ned2l.dthetalambda <-  # Adjust
+    ned2l.dthetalambda * (1 - phimat)
+
+    wz[, M1*(1:NOS) - 1    ] <- ned2l.dtheta2 *
+                                dTHETA.deta^2
+    wz[, M1*(1:NOS)        ] <- ned2l.dlambda2 *
+                                dlambda.deta^2
+    wz[, M1*(1:NOS) + M - 1] <- ned2l.dthetalambda *
+                                dTHETA.deta *
+                                dlambda.deta
+    wz <- w.wz.merge(w = w, wz = wz, n = n,
+                     M = M + (M - 1),
+                     ndepy = NOS)
+    wz
+  }),
+  list( .lpobs.0 = lpobs.0, .epobs.0 = epobs.0,
+        .ltheta  = ltheta , .llambda = llambda,
+        .etheta  = etheta , .elambda = elambda ))))
+}  # zagenpoisson0
+
+
+
+
+
+
+
+ zfgenpoisson0 <-
+  function(H1trick = TRUE,   #FALSE
+           ...)
+    zagenpoisson0(H1trick = H1trick,
+              parallel = TRUE,  # For eta[, 1:2] only
+              lpobs0 = "lognegloglink",
+              ...)
+
+
+
+
+
+
+
+
+dztgenpois0 <- function(x, theta, lambda = 0,
+                        log = FALSE) {
+
+  if (!isFALSE(log.arg <- log) && !isTRUE(log))
+    stop("bad input for argument 'log'")
+  rm(log)
+
+  L <- max(length(x), length(theta), length(lambda))
+  if (length(x)      < L) x      <- rep_len(x,      L)
+  if (length(theta)  < L) theta  <- rep_len(theta,  L)
+  if (length(lambda) < L) lambda <- rep_len(lambda, L)
+
+  ans <- dgenpois0(x, lambda = lambda, theta = theta,
+                   log = TRUE) - log1p(-exp(-theta))
+  ans[x == 0] <- log(0)
+  ans[lambda <= 0] <- NaN  # Handle lambda == 0
+  ans[lambda >= 1] <- NaN  # Handle lambda == 1
+  if (log.arg)
+    ans else exp(ans)
+}  # dztgenpois0
+
+
+
+
+
+
+
+ ztgenpoisson0 <-
+  function(ltheta = "loglink",
+           llambda = "logitlink",
+           type.fitted = c("mean", "lambda", "prob0"),
+           itheta = NULL,
+           ilambda = NULL,  # use.approx = TRUE,
+           imethod = 1,
+           parallel = FALSE,
+           zero = "lambda") {
+
+
+  if (is.character(ltheta))
+    ltheta <- substitute(y9, list(y9 = ltheta))
+  ltheta <- as.list(substitute(ltheta))
+  etheta <- link2list(ltheta)
+  ltheta <- attr(etheta, "function.name")
+
+  if (is.character(llambda))
+    llambda <- substitute(y9, list(y9 = llambda))
+  llambda <- as.list(substitute(llambda))
+  elambda <- link2list(llambda)
+  llambda <- attr(elambda, "function.name")
+
+
+  if (!is.Numeric(imethod, length.arg = 1,
+          integer.valued = TRUE, positive = TRUE) ||
+     any(imethod > 3))
+    stop("argument 'imethod' must have values from 1:3")
+
+  if (isTRUE(parallel) && length(zero))
+    stop("set 'zero = NULL' if 'parallel = TRUE'")
+
+  type.fitted <- match.arg(type.fitted,
+                 c("mean", "lambda", "prob0"))[1]
+
+
+
+  new("vglmff",
+  blurb = c("Zero-truncated GP-0 distribution\n\n",
+            "Links:    ",
+            namesof("theta",  ltheta,  etheta ), ", ",
+            namesof("lambda", llambda, elambda)),
+ constraints = eval(substitute(expression({
+    constraints <-
+      cm.VGAM(matrix(1, M, 1), x = x,
+              bool = .parallel ,
+              apply.int = TRUE,  #20261123
+              constraints = constraints)
+
+    constraints <- cm.zero.VGAM(constraints, x = x,
+                   .zero , M = M, M1 = 2,
+                   predictors.names = predictors.names)
+  }),
+  list( .zero = zero,
+        .parallel = parallel ))),
+
+  infos = eval(substitute(function(...) {
+    list(M1 = 2,
+         Q1 = 1,
+         dpqrfun = "ztgenpois0",
+         expected = TRUE,
+         multipleResponses = TRUE,
+         parameters.names = c("theta", "lambda"),
+         type.fitted  = .type.fitted ,
+         imethod = .imethod ,
+         zero = .zero )
+  },
+  list( .zero = zero, .type.fitted = type.fitted,
+        .imethod = imethod ))),
+
+  initialize = eval(substitute(expression({
+    temp5 <-
+    w.y.check(w = w, y = y,
+              Is.positive.y = TRUE,
+              Is.integer.y = TRUE,
+              ncol.w.max = Inf,  # 1,
+              ncol.y.max = Inf,  # 1,
+              out.wy = TRUE,
+              colsyperw = 1,
+              maximize = TRUE)
+    w <- temp5$w
+    y <- temp5$y
+
+    extra$type.fitted <- ( .type.fitted )
+    extra$colnames.y  <- colnames(y)
+    extra$ncoly <- ncoly <- NOS <- ncol(y)
+    extra$M1 <- M1 <- 2
+    M <- M1 * ncoly
+    mynames1 <- param.names("theta",  NOS, skip1 = TRUE)
+    mynames2 <- param.names("lambda", NOS, skip1 = TRUE)
+
+    predictors.names <-
+ c(namesof(mynames1, .ltheta  , .etheta  , tag = FALSE),
+   namesof(mynames2, .llambda , .elambda , tag = FALSE))
+    predictors.names <- predictors.names[
+        interleave.VGAM(M, M1 = M1)]
+
+    imethod <- as.vector( .imethod )
+    init.lambda <- init.theta <- matrix(0, n, NOS)
+    for (spp. in 1: NOS) {
+      meay.w <- weighted.mean(y[, spp.], w[, spp.])
+      mid.yw <- if (imethod == 1)  # Central tendency
+        meay.w else if (imethod == 3) {
+        median(y[, spp.]) + 0.5  # Ignores 'w'
+     } else meay.w * 0.5  # Resistant to outliers?
+        
+      vary.w <- c(cov.wt(cbind(y[, spp.]),
+                         wt = w[, spp.])$cov) + 0.5
+
+      if ((disppar.index <- vary.w / meay.w) < 0.5)
+        warning("Response ", spp. , " is underdispersed",
+     ". Numerical problems will probably arise.") else
+      if (disppar.index < 0.875)
+        warning("Response ", spp. , " looks underdisp",
+                "ersed. Numerical problems may arise.")
+      i..lambda <- 1 - sqrt((mid.yw + 0.5) / vary.w)
+      i..lambda <- min(max(i..lambda, 0.01), 0.99)
+      i...theta <- (1 - i..lambda) * (mid.yw + 0.5)
+
+      init.theta[, spp.]  <- i...theta
+      init.lambda[, spp.] <- i..lambda
+    }  # for spp.
+
+    if (!length(etastart)) {
+      if (length( .ilambda ))  # Possible overwrite
+        init.lambda <-
+          matrix( .ilambda , n, NOS, byrow = TRUE)
+
+      if (length( .itheta ))  # Possible overwrite
+        init.theta  <-
+          matrix( .itheta  , n, NOS, byrow = TRUE)
+
+      etastart <-
+    cbind(theta2eta(init.theta,  .ltheta  , .etheta  ),
+          theta2eta(init.lambda, .llambda , .elambda ))
+      etastart <- etastart[, interleave.VGAM(
+          M, M1 = M1), drop = FALSE]
+    }
+  }),
+ list( .ltheta = ltheta, .llambda = llambda,
+       .etheta = etheta, .elambda = elambda,
+       .itheta = itheta, .ilambda = ilambda,
+       .imethod = imethod,
+       .type.fitted = type.fitted )) ),
+  linkinv = eval(substitute(function(eta, extra = NULL) {
+    NOS <- NCOL(eta) / c(M1 = 2)
+   type.fitted <- if (length(extra$type.fitted))
+     extra$type.fitted else {
+     warning("no 'type.fitted'. Returning 'mean'.")
+     "mean"
+   }
+
+    type.fitted <- match.arg(type.fitted,
+                     c("mean", "lambda", "prob0"))[1]
+
+    theta  <- eta2theta(eta[, c(TRUE, FALSE)], .ltheta  ,
+                        earg = .etheta  )
+    lambda <- eta2theta(eta[, c(FALSE, TRUE)], .llambda ,
+                        earg = .elambda )
+    
+    ans <- switch(type.fitted,
+       "mean"      = theta / (1 - lambda),
+       "lambda"    = lambda,
+       "prob0"     = exp(-theta))  # P(Y=0) as it were
+    label.cols.y(ans, colnames.y = extra$colnames.y,
+                 NOS = NOS) 
+  },
+  list( .ltheta = ltheta, .llambda = llambda,
+        .etheta = etheta, .elambda = elambda ))),
+  last = eval(substitute(expression({
+    M1 <- 2
+    temp.names <- c(mynames1, mynames2)
+    temp.names <- temp.names[interleave.VGAM(M1 *
+                             ncoly, M1 = M1)]
+
+    misc$link <- rep_len( .llambda , M1 * ncoly)
+    misc$earg <- vector("list", M1 * ncoly)
+    names(misc$link) <-
+    names(misc$earg) <- temp.names
+    for (ii in 1:ncoly) {
+      misc$link[ M1*ii-1 ] <- as.vector( .ltheta  )
+      misc$link[ M1*ii   ] <- as.vector( .llambda )
+      misc$earg[[M1*ii-1]] <- as.vector( .etheta  )
+      misc$earg[[M1*ii  ]] <- as.vector( .elambda )
+    }
+  }),
+  list( .ltheta = ltheta, .llambda = llambda,
+        .etheta = etheta, .elambda = elambda,
+        .imethod = imethod ))),
+  loglikelihood = eval(substitute(
+    function(mu, y, w, residuals = FALSE, eta,
+             extra = NULL, summation = TRUE) {
+      theta  <- eta2theta(eta[, c(TRUE, FALSE)],
+                          .ltheta  , earg = .etheta  )
+      lambda <- eta2theta(eta[, c(FALSE, TRUE)],
+                          .llambda , earg = .elambda )
+    if (residuals) {
+      stop("loglikelihood resids not implemented yet")
+    } else {
+      ll.elts <- dztgenpois0(y, theta = theta,
+                             lambda = lambda, log = TRUE)
+      if (summation) {
+        sum(ll.elts)
+      } else {
+        ll.elts
+      }
+    }
+   },
+   list( .ltheta = ltheta, .llambda = llambda,
+         .etheta = etheta, .elambda = elambda ))),
+   vfamily = c("ztgenpoisson0"),
+  validparams = eval(substitute(function(eta, y, extra = NULL) {
+    theta  <- eta2theta(eta[, c(TRUE, FALSE)],
+                        .ltheta  , earg = .etheta  )
+    lambda <- eta2theta(eta[, c(FALSE, TRUE)],
+                        .llambda , earg = .elambda )
+    Lbnd <- 0  # pmax(-1, -theta / mmm)
+    okay1 <- all(is.finite(lambda)) &&
+             all(Lbnd < lambda & lambda < 1) &&
+             all(is.finite(theta )) && all(0 < theta)
+    okay1
+  },
+  list( .ltheta = ltheta, .llambda = llambda,
+        .etheta = etheta, .elambda = elambda ))),
+  deriv = eval(substitute(expression({
+    M1  <- 2
+    NOS <- ncol(eta) / M1
+
+    theta  <- eta2theta(eta[, c(TRUE, FALSE)],
+                        .ltheta  , earg = .etheta  )
+    lambda <- eta2theta(eta[, c(FALSE, TRUE)],
+                        .llambda , earg = .elambda )
+
+    temp6 <- expm1(theta)  # 20261121
+
+
+    dl.dtheta  <- -1 +   (y-1) / (theta + y * lambda) +
+        1/theta -
+        1 / temp6  # Last term is new
+    dl.dlambda <- -y + y*(y-1) / (theta + y * lambda)
+    dTHETA.deta  <- dtheta.deta(theta, .ltheta , .etheta )
+    dlambda.deta <- dtheta.deta(lambda, .llambda ,
+                                .elambda )
+    myderiv <- c(w) * cbind(dl.dtheta  * dTHETA.deta ,
+                            dl.dlambda * dlambda.deta)
+    myderiv[, interleave.VGAM(M, M1 = M1)]
+  }),
+  list( .ltheta = ltheta, .llambda = llambda,
+        .etheta = etheta, .elambda = elambda ))),
+  weight = eval(substitute(expression({
+    wz <- matrix(0, n, M + M-1)  # Tridiagonal
+    ned2l.dlambda2 <- (theta / (1 - lambda) +
+         2 * theta / (theta + 2 * lambda))  # Usual EIM
+    ned2l.dlambda2 <- (1 + 1 / temp6) *  # Adjustment
+    ned2l.dlambda2
+    ned2l.dtheta2 <- (1 + 1 / temp6) *  # Adjustment
+        (1 / theta -  # Usual EIM
+         lambda / (theta + 2 * lambda) -  # Usual EIM
+         1 / temp6)  # Adjustment
+    ned2l.dthetalambda <-
+        (1 + 1 / temp6) *  # Adjustment
+        theta / (theta + 2 * lambda)  # Usual EIM
+    wz[, M1*(1:NOS) - 1    ] <- ned2l.dtheta2 *
+                                dTHETA.deta^2
+    wz[, M1*(1:NOS)        ] <- ned2l.dlambda2 *
+                                dlambda.deta^2
+    wz[, M1*(1:NOS) + M - 1] <- ned2l.dthetalambda *
+                                dTHETA.deta *
+                                dlambda.deta
+    wz <- w.wz.merge(w = w, wz = wz, n = n,
+                     M = M + (M - 1),
+                     ndepy = NOS)
+    wz
+  }),
+  list( .ltheta = ltheta, .llambda = llambda,
+        .etheta = etheta, .elambda = elambda ))))
+}  # ztgenpoisson0
 
 
 
@@ -43,16 +982,16 @@
     if (any(!index0))
       ans[!index0] <- log1p(-pobs0[!index0]) +
                       dgaitdnbinom(x[!index0],
-                                   size[!index0], truncate = 0,
-                                   munb.p = munb[!index0],
-                                   log = TRUE)
+                        size[!index0], truncate = 0,
+                        munb.p = munb[!index0],
+                        log = TRUE)
   } else {
     ans[ index0] <- pobs0[index0]
     if (any(!index0))
       ans[!index0] <- (1 - pobs0[!index0]) *
-                      dgaitdnbinom(x[!index0], size[!index0],
-                                   munb.p = munb[!index0],
-                                   truncate = 0)
+          dgaitdnbinom(x[!index0], size[!index0],
+                       munb.p = munb[!index0],
+                       truncate = 0)
   }
   ans
 }  # dzanegbin
@@ -69,7 +1008,8 @@
   if (length(size)  < LLL) size  <- rep_len(size,  LLL)
   ans <- rep_len(0.0, LLL)
 
-  if (!is.Numeric(pobs0) || any(pobs0 < 0) || any(pobs0 > 1))
+  if (!is.Numeric(pobs0) ||
+      any(pobs0 < 0) || any(pobs0 > 1))
     stop("argument 'pobs0' must be in [0,1]")
   qindex <- (q >  0)
   ans[ qindex] <- pobs0[qindex] + (1 - pobs0[qindex]) *
@@ -97,8 +1037,9 @@
   if (length(size)  < LLL) size   <- rep_len(size,  LLL)
   ans <- rep_len(0.0, LLL)
 
-  if (!is.Numeric(pobs0) || any(pobs0 < 0) || any(pobs0 > 1))
-    stop("argument 'pobs0' must be between 0 and 1 inclusive")
+ if (!is.Numeric(pobs0) ||
+     any(pobs0 < 0) || any(pobs0 > 1))
+    stop("'pobs0' must be between 0 and 1 inclusive")
   ans <- p
   ans[p <= pobs0] <- 0
   pindex <- (p > pobs0)
@@ -118,7 +1059,7 @@
                       pobs0 = 0) {
   use.n <- if ((length.n <- length(n)) > 1) length.n else
            if (!is.Numeric(n, integer.valued = TRUE,
-                           length.arg = 1, positive = TRUE))
+                 length.arg = 1, positive = TRUE))
               stop("bad input for argument 'n'") else n
 
 
@@ -127,8 +1068,9 @@
                       truncate = 0)
   if (length(pobs0) != use.n)
     pobs0 <- rep_len(pobs0, use.n)
-  if (!is.Numeric(pobs0) || any(pobs0 < 0) || any(pobs0 > 1))
-    stop("argument 'pobs0' must be between 0 and 1 inclusive")
+  if (!is.Numeric(pobs0) ||
+      any(pobs0 < 0) || any(pobs0 > 1))
+    stop("'pobs0' must be between 0 and 1 inclusive")
 
   ifelse(runif(use.n) < pobs0, 0, ans)
 }  # rzanegbin
@@ -139,18 +1081,20 @@
 
 
 
-dzapois <- function(x, lambda, pobs0 = 0, log = FALSE) {
+ dzapois <-
+  function(x, lambda, pobs0 = 0, log = FALSE) {
   if (!isFALSE(log.arg <- log) && !isTRUE(log))
     stop("bad input for argument 'log'")
   rm(log)
 
-  LLL <- max(length(x), length(lambda), length(pobs0))
-  if (length(x)      < LLL) x      <- rep_len(x,      LLL)
-  if (length(lambda) < LLL) lambda <- rep_len(lambda, LLL)
-  if (length(pobs0)  < LLL) pobs0  <- rep_len(pobs0,  LLL)
-  ans <- rep_len(0.0, LLL)
+  L <- max(length(x), length(lambda), length(pobs0))
+  if (length(x)      < L) x      <- rep_len(x,      L)
+  if (length(lambda) < L) lambda <- rep_len(lambda, L)
+  if (length(pobs0)  < L) pobs0  <- rep_len(pobs0,  L)
+  ans <- rep_len(0.0, L)
 
-  if (!is.Numeric(pobs0) || any(pobs0 < 0) || any(pobs0 > 1))
+  if (!is.Numeric(pobs0) ||
+      any(pobs0 < 0) || any(pobs0 > 1))
     stop("argument 'pobs0' must be in [0,1]")
 
   index0 <- (x == 0)
@@ -167,21 +1111,23 @@ dzapois <- function(x, lambda, pobs0 = 0, log = FALSE) {
                    truncate = 0)
   }
   ans
-}
+}  # dzapois
 
 
 
 pzapois <- function(q, lambda, pobs0 = 0) {
-  LLL <- max(length(q), length(lambda), length(pobs0))
-  if (length(q)      < LLL) q      <- rep_len(q,      LLL)
-  if (length(lambda) < LLL) lambda <- rep_len(lambda, LLL)
-  if (length(pobs0)  < LLL) pobs0  <- rep_len(pobs0,  LLL)
-  ans <- rep_len(0.0, LLL)
+  L <- max(length(q), length(lambda), length(pobs0))
+  if (length(q)      < L) q      <- rep_len(q,      L)
+  if (length(lambda) < L) lambda <- rep_len(lambda, L)
+  if (length(pobs0)  < L) pobs0  <- rep_len(pobs0,  L)
+  ans <- rep_len(0.0, L)
 
-  if (!is.Numeric(pobs0) || any(pobs0 < 0) || any(pobs0 > 1))
+  if (!is.Numeric(pobs0) ||
+      any(pobs0 < 0) || any(pobs0 > 1))
     stop("argument 'pobs0' must be in [0,1]")
   ans[q >  0] <-    pobs0[q > 0] +
-    (1 - pobs0[q > 0]) * pgaitdpois(q[q > 0], lambda[q > 0],
+    (1 - pobs0[q > 0]) * pgaitdpois(q[q > 0],
+                                    lambda[q > 0],
                                     truncate = 0)
   ans[q <  0] <- 0
   ans[q == 0] <- pobs0[q == 0]
@@ -190,18 +1136,19 @@ pzapois <- function(q, lambda, pobs0 = 0) {
   ans <- pmin(1, ans)
 
   ans
-}
+}  # pzapois 
 
 
 
 qzapois <- function(p, lambda, pobs0 = 0) {
-  LLL <- max(length(p), length(lambda), length(pobs0))
-  if (length(p)      < LLL) p      <- rep_len(p,      LLL)
-  if (length(lambda) < LLL) lambda <- rep_len(lambda, LLL)
-  if (length(pobs0)  < LLL) pobs0  <- rep_len(pobs0,  LLL)
+  L <- max(length(p), length(lambda), length(pobs0))
+  if (length(p)      < L) p      <- rep_len(p,      L)
+  if (length(lambda) < L) lambda <- rep_len(lambda, L)
+  if (length(pobs0)  < L) pobs0  <- rep_len(pobs0,  L)
 
-  if (!is.Numeric(pobs0) || any(pobs0 < 0) || any(pobs0 > 1))
-    stop("argument 'pobs0' must be between 0 and 1 inclusive")
+  if (!is.Numeric(pobs0) ||
+      any(pobs0 < 0) || any(pobs0 > 1))
+    stop("'pobs0' must be between 0 and 1 inclusive")
   ans <- p
   ind4 <- (p > pobs0)
   ans[!ind4] <- 0
@@ -209,7 +1156,7 @@ qzapois <- function(p, lambda, pobs0 = 0) {
                             1 - pobs0[ind4]),
                            lambda[ind4], truncate = 0)
   ans
-}
+}  # qzapois
 
 
 
@@ -217,17 +1164,18 @@ qzapois <- function(p, lambda, pobs0 = 0) {
 rzapois <- function(n, lambda, pobs0 = 0) {
   use.n <- if ((length.n <- length(n)) > 1) length.n else
            if (!is.Numeric(n, integer.valued = TRUE,
-                           length.arg = 1, positive = TRUE))
+                    length.arg = 1, positive = TRUE))
               stop("bad input for argument 'n'") else n
 
   ans <- rgaitdpois(use.n, lambda, truncate = 0)
   if (length(pobs0) != use.n)
     pobs0 <- rep_len(pobs0, use.n)
-  if (!is.Numeric(pobs0) || any(pobs0 < 0) || any(pobs0 > 1))
+  if (!is.Numeric(pobs0) || any(pobs0 < 0) ||
+      any(pobs0 > 1))
     stop("argument 'pobs0' must in [0,1]")
 
   ifelse(runif(use.n) < pobs0, 0, ans)
-}
+}  # rzapois
 
 
 
@@ -243,10 +1191,10 @@ dzipois <- function(x, lambda, pstr0 = 0, log = FALSE) {
     stop("bad input for argument 'log'")
   rm(log)
 
-  LLL <- max(length(x), length(lambda), length(pstr0))
-  if (length(x)      < LLL) x      <- rep_len(x,      LLL)
-  if (length(lambda) < LLL) lambda <- rep_len(lambda, LLL)
-  if (length(pstr0)  < LLL) pstr0  <- rep_len(pstr0,  LLL)
+  L <- max(length(x), length(lambda), length(pstr0))
+  if (length(x)      < L) x      <- rep_len(x,      L)
+  if (length(lambda) < L) lambda <- rep_len(lambda, L)
+  if (length(pstr0)  < L) pstr0  <- rep_len(pstr0,  L)
 
   ans <- x + lambda + pstr0
 
@@ -278,10 +1226,10 @@ dzipois <- function(x, lambda, pstr0 = 0, log = FALSE) {
 
 pzipois <- function(q, lambda, pstr0 = 0) {
 
-  LLL <- max(length(pstr0), length(lambda), length(q))
-  if (length(pstr0)  < LLL) pstr0  <- rep_len(pstr0,  LLL)
-  if (length(lambda) < LLL) lambda <- rep_len(lambda, LLL)
-  if (length(q)      < LLL) q      <- rep_len(q,      LLL)
+  L <- max(length(pstr0), length(lambda), length(q))
+  if (length(pstr0)  < L) pstr0  <- rep_len(pstr0,  L)
+  if (length(lambda) < L) lambda <- rep_len(lambda, L)
+  if (length(q)      < L) q      <- rep_len(q,      L)
 
   ans <- ppois(q, lambda)
   ans <- ifelse(q < 0, 0, pstr0 + (1 - pstr0) * ans)
@@ -299,11 +1247,11 @@ pzipois <- function(q, lambda, pstr0 = 0) {
 
 qzipois <- function(p, lambda, pstr0 = 0) {
 
-  LLL <- max(length(p), length(lambda), length(pstr0))
-  if (length(p)      < LLL) p      <- rep_len(p,      LLL)
-  if (length(lambda) < LLL) lambda <- rep_len(lambda, LLL)
-  if (length(pstr0)  < LLL) pstr0  <- rep_len(pstr0,  LLL)
-  ans    <- rep_len(NA_real_, LLL)
+  L <- max(length(p), length(lambda), length(pstr0))
+  if (length(p)      < L) p      <- rep_len(p,      L)
+  if (length(lambda) < L) lambda <- rep_len(lambda, L)
+  if (length(pstr0)  < L) pstr0  <- rep_len(pstr0,  L)
+  ans    <- rep_len(NA_real_, L)
   deflat.limit <- -1 / expm1(lambda)
 
   ans[p <= pstr0] <- 0
@@ -338,12 +1286,22 @@ rzipois <- function(n, lambda, pstr0 = 0) {
 
 
  zapoisson <-
-  function(lpobs0 = "logitlink", llambda = "loglink",
-    type.fitted = c("mean", "lambda", "pobs0", "onempobs0"),
+     function(lpobs0 = "logitlink",
+              llambda = "loglink",
+              type.fitted = c("mean", "lambda", "pobs0",
+                              "onempobs0"),
+           parallel = FALSE,  #20261123
+           H1trick = FALSE,  #20261123
            imethod = 1,
-           ipobs0 = NULL, ilambda = NULL, ishrinkage = 0.95,
+    ipobs0 = NULL, ilambda = NULL,
+    ishrinkage = 0.95,
            probs.y = 0.35,
            zero = NULL) {
+
+
+  if (!isFALSE(H1trick) && !isTRUE(H1trick))
+    stop("bad input for argument 'H1trick'")
+
 
 
 
@@ -363,6 +1321,8 @@ rzipois <- function(n, lambda, pstr0 = 0) {
                            c("mean", "lambda", "pobs0",
                              "onempobs0"))[1]
 
+  yflated <- if (isTRUE(parallel) &&
+    H1trick && is.zero(zero)) 0 else NULL
 
 
   new("vglmff",
@@ -372,24 +1332,51 @@ rzipois <- function(n, lambda, pstr0 = 0) {
           "Links:    ",
   namesof("pobs0",  lpobs.0, epobs.0, tag = FALSE), ", ",
   namesof("lambda", llambda, elambda, tag = FALSE), "\n",
-          "Mean:     (1 - pobs0) * lambda / (1 - exp(-lambda))"),
+  "Mean:    (1 - pobs0) * lambda / (1 - exp(-lambda))"),
 
   constraints = eval(substitute(expression({
 
-    constraints <- cm.zero.VGAM(constraints, x = x, .zero ,
-                     M = M, M1 = 2,
+
+    parmat <- kronecker(diag(M / 2), rbind(1, 1))
+    constraints <- cm.VGAM(parmat, x = x,
+                           apply.int = TRUE,
+                           bool = .parallel ,
+                           constraints = constraints)
+
+
+
+
+    if ( .H1trick ) {
+      if (!any(names(constraints) == "(Intercept)"))
+        stop("the intercept term is missing")
+      constraints[["(Intercept)"]] <-
+        kronecker(diag(M/2), matrix(-c(1, 0, 1, 1), 2))
+    }
+  
+
+
+    constraints <- cm.zero.VGAM(constraints, x = x,
+                     .zero , M = M, M1 = 2,
                      predictors.names = predictors.names)
-  }), list( .zero = zero ))),
+  }),
+  list( .parallel = parallel, .H1trick = H1trick,
+        .zero = zero ))),
 
   infos = eval(substitute(function(...) {
     list(M1 = 2,
          Q1 = 1,
          expected = TRUE,
          multipleResponses = TRUE,
+         H1trick = .H1trick ,
+         parallel = .parallel ,
+         yflated = .yflated ,
          parameters.names = c("pobs0", "lambda"),
          type.fitted  = .type.fitted ,
          zero = .zero )
-  }, list( .zero = zero, .type.fitted = type.fitted ))),
+  },
+  list( .parallel = parallel, .H1trick = H1trick,
+        .yflated = yflated,
+        .zero = zero, .type.fitted = type.fitted ))),
 
    rqresslot = eval(substitute(
      function(mu, y, w, eta, extra = NULL) {
@@ -400,8 +1387,8 @@ rzipois <- function(n, lambda, pstr0 = 0) {
                          .llambda , earg = .elambda )
     scrambleseed <- runif(1)  # To scramble the seed
      qnorm(runif(length(y),
-           pzapois(y - 1, pstr0 = phimat, lambda = lambda),
-           pzapois(y    , pstr0 = phimat, lambda = lambda)))
+           pzapois(y - 1, pstr0 = phimat, lambda),
+           pzapois(y    , pstr0 = phimat, lambda)))
      },
     list( .lpobs.0 = lpobs.0, .llambda = llambda,
           .epobs.0 = epobs.0, .elambda = elambda ))),
@@ -424,7 +1411,7 @@ rzipois <- function(n, lambda, pstr0 = 0) {
 
 
     extra$y0 <- y0 <- ifelse(y == 0, 1, 0)
-    extra$NOS <- NOS <- ncoly <- ncol(y)  # Number of species
+    extra$NOS <- NOS <- ncoly <- ncol(y)
     extra$skip.these <- skip.these <-
       matrix(as.logical(y0), n, NOS)
     extra$type.fitted <- .type.fitted
@@ -433,36 +1420,40 @@ rzipois <- function(n, lambda, pstr0 = 0) {
     mynames1 <- param.names("pobs0",  ncoly, skip1 = TRUE)
     mynames2 <- param.names("lambda", ncoly, skip1 = TRUE)
     predictors.names <-
-        c(namesof(mynames1, .lpobs.0 , .epobs.0 , tag = FALSE),
-          namesof(mynames2, .llambda , .elambda , tag = FALSE))[
+  c(namesof(mynames1, .lpobs.0 , .epobs.0 , tag = FALSE),
+    namesof(mynames2, .llambda , .elambda , tag = FALSE))[
           interleave.VGAM(M1*NOS, M1 = M1)]
 
     if (!length(etastart)) {
-      lambda.init <- Init.mu(y = y, w = w, imethod = .imethod ,
-                             imu = .ilambda ,  # x = x,
-                             ishrinkage = .ishrinkage ,
-                             pos.only = TRUE,
-                             probs.y = .probs.y )
+      lambda.init <-
+        Init.mu(y = y, w = w, imethod = .imethod ,
+                imu = .ilambda ,  # x = x,
+                ishrinkage = .ishrinkage ,
+                pos.only = TRUE,
+                probs.y = .probs.y )
 
       etastart <-
-        cbind(theta2eta(if (length( .ipobs0 )) .ipobs0 else
+        cbind(theta2eta(if (length( .ipobs0 ))
+                            .ipobs0 else
                         (0.5 + w * y0) / (1 + w),
                         .lpobs.0 , .epobs.0 ),
-              theta2eta(lambda.init, .llambda , .elambda ))
-      etastart <- etastart[, interleave.VGAM(ncol(etastart),
-                                             M1 = M1)]
+         theta2eta(lambda.init, .llambda , .elambda ))
+      etastart <-
+        etastart[, interleave.VGAM(ncol(etastart),
+                                   M1 = M1)]
     }
-  }), list( .lpobs.0 = lpobs.0, .llambda = llambda,
-            .epobs.0 = epobs.0, .elambda = elambda,
-            .ipobs0 = ipobs0, .ilambda = ilambda,
-            .ishrinkage = ishrinkage, .probs.y = probs.y,
-            .imethod = imethod,
-            .type.fitted = type.fitted ))),
+  }),
+  list( .lpobs.0 = lpobs.0, .llambda = llambda,
+        .epobs.0 = epobs.0, .elambda = elambda,
+        .ipobs0  = ipobs0,  .ilambda = ilambda,
+        .ishrinkage = ishrinkage, .probs.y = probs.y,
+        .imethod = imethod,
+        .type.fitted = type.fitted ))),
   linkinv = eval(substitute(function(eta, extra = NULL) {
    type.fitted <- if (length(extra$type.fitted))
-                  extra$type.fitted else {
-                     warning("cannot find 'type.fitted'. ",
-                             "Returning the 'mean'.")
+        extra$type.fitted else {
+             warning("cannot find 'type.fitted'. ",
+                     "Returning the 'mean'.")
                      "mean"
                    }
 
@@ -473,27 +1464,32 @@ rzipois <- function(n, lambda, pstr0 = 0) {
     NOS <- ncol(eta) / M1
 
 
-    pobs.0 <- cbind(eta2theta(eta[, M1*(1:NOS)-1, drop = FALSE],
-                              .lpobs.0 , earg = .epobs.0 ))
-    lambda <- cbind(eta2theta(eta[, M1*(1:NOS)-0, drop = FALSE],
-                              .llambda , earg = .elambda ))
+   pobs.0 <-
+       cbind(eta2theta(eta[, M1*(1:NOS)-1, drop = FALSE],
+                       .lpobs.0 , earg = .epobs.0 ))
+   lambda <-
+       cbind(eta2theta(eta[, M1*(1:NOS)-0, drop = FALSE],
+                       .llambda , earg = .elambda ))
 
 
     ans <- switch(type.fitted,
-           "mean"   = (1 - pobs.0) * lambda / (-expm1(-lambda)),
-           "lambda" = lambda,
-           "pobs0"     =      pobs.0,  # P(Y=0)
-           "onempobs0" =  1 - pobs.0)  # P(Y>0)
-    label.cols.y(ans, colnames.y = extra$colnames.y, NOS = NOS)
+    "mean"   = (1 - pobs.0) * lambda / (-expm1(-lambda)),
+    "lambda" = lambda,
+    "pobs0"     =      pobs.0,  # P(Y=0)
+    "onempobs0" =  1 - pobs.0)  # P(Y>0)
+   label.cols.y(ans, colnames.y = extra$colnames.y,
+                NOS = NOS)
   }, list( .lpobs.0 = lpobs.0, .llambda = llambda,
            .epobs.0 = epobs.0, .elambda = elambda ))),
   last = eval(substitute(expression({
     temp.names <- c(rep_len( .lpobs.0 , NOS),
                     rep_len( .llambda , NOS))
-    temp.names <- temp.names[interleave.VGAM(M1*NOS, M1 = M1)]
+    temp.names <- temp.names[interleave.VGAM(M1*NOS,
+                                             M1 = M1)]
     misc$link  <- temp.names
     names(misc$link) <-
-      c(mynames1, mynames2)[interleave.VGAM(M1*NOS, M1 = M1)]
+        c(mynames1, mynames2)[interleave.VGAM(M1*NOS,
+                                              M1 = M1)]
 
     misc$earg <- vector("list", M1 * NOS)
     names(misc$earg) <- names(misc$link)
@@ -508,16 +1504,18 @@ rzipois <- function(n, lambda, pstr0 = 0) {
              extra = NULL,
              summation = TRUE) {
 
-    pobs0  <- cbind(eta2theta(eta[, c(TRUE, FALSE), drop = FALSE],
-                              .lpobs.0, earg = .epobs.0))
-    lambda <- cbind(eta2theta(eta[, c(FALSE, TRUE), drop = FALSE],
-                              .llambda, earg = .elambda ))
+    pobs0  <-
+    cbind(eta2theta(eta[, c(TRUE, FALSE), drop = FALSE],
+                    .lpobs.0, earg = .epobs.0))
+    lambda <-
+    cbind(eta2theta(eta[, c(FALSE, TRUE), drop = FALSE],
+                    .llambda, earg = .elambda ))
 
     if (residuals) {
       stop("loglikelihood residuals not implemented yet")
     } else {
-      ll.elts <- c(w) * dzapois(x = y, pobs0 = pobs0,
-                                lambda = lambda, log = TRUE)
+      ll.elts <- c(w) * dzapois(y, pobs0 = pobs0,
+                                lambda, log = TRUE)
       if (summation) {
         sum(ll.elts)
       } else {
@@ -574,7 +1572,8 @@ rzipois <- function(n, lambda, pstr0 = 0) {
     lambda <- eta2theta(eta[, !TFvec, drop = FALSE],
                         .llambda , earg = .elambda )
 
-    dl.dlambda <- y / lambda + 1 / expm1(-lambda)
+    tmp6 <- expm1(-lambda)
+    dl.dlambda <- y / lambda + 1 / tmp6
     dl.dphimat <- -1 / (1 - phimat)  # For y > 0 obsns
 
     for (spp. in 1:NOS) {
@@ -588,26 +1587,27 @@ rzipois <- function(n, lambda, pstr0 = 0) {
     temp3 <- if ( .lpobs.0 == "logitlink") {
       c(w) * (y0 - mu.phi0)
     } else {
-      c(w) * dtheta.deta(mu.phi0, .lpobs.0 , .epobs.0 ) *
-             dl.dphimat
+      c(w) * dl.dphimat *
+      dtheta.deta(mu.phi0, .lpobs.0 , .epobs.0 )
     }
 
     ans <- cbind(temp3,
                  c(w) * dl.dlambda * dlambda.deta)
     ans <- ans[, interleave.VGAM(ncol(ans), M1 = M1)]
     ans
-  }), list( .lpobs.0 = lpobs.0, .llambda = llambda,
-            .epobs.0 = epobs.0, .elambda = elambda ))),
+  }),
+  list( .lpobs.0 = lpobs.0, .llambda = llambda,
+        .epobs.0 = epobs.0, .elambda = elambda ))),
   weight = eval(substitute(expression({
 
     wz <- matrix(0.0, n, M1 * NOS)
 
 
 
-    temp5 <- expm1(lambda)
-    ned2l.dlambda2 <- (1 - phimat) * (temp5 + 1) *
-                      (1 / lambda - 1 / temp5) / temp5
-    wz[, NOS+(1:NOS)] <- c(w) * ned2l.dlambda2 * dlambda.deta^2
+    ned2l.dlambda2 <- (1 - phimat) *   # GOOD
+      (1 / lambda + exp(-lambda) / tmp6) / (-tmp6)
+    wz[, NOS+(1:NOS)] <- c(w) * ned2l.dlambda2 *
+        dlambda.deta^2
 
 
     tmp100 <- mu.phi0 * (1 - mu.phi0)
@@ -645,8 +1645,36 @@ rzipois <- function(n, lambda, pstr0 = 0) {
 
 
 
+
+ zfpoisson <-
+  function(H1trick = TRUE,   #FALSE
+           ...)
+    zapoisson(H1trick = H1trick,
+              parallel = TRUE,  #parallel,
+              zero = NULL,   #zero,
+              lpobs0 = "lognegloglink",
+              ...)
+
+
+ zfpoissonff <-
+  function(H1trick = TRUE,   #FALSE
+           ...)
+    zapoissonff(H1trick = H1trick,
+                parallel = TRUE,  #parallel,
+                zero = NULL,   #zero,
+                lonempobs0 = "clogloglink",
+                ...)
+
+
+
+
  zapoissonff <-
-  function(llambda = "loglink", lonempobs0 = "logitlink",
+  function(
+           parallel = FALSE,  #20261121
+           H1trick = FALSE,  #20261121
+
+           llambda = "loglink",
+           lonempobs0 = "logitlink",
            type.fitted = c("mean", "lambda",
                            "pobs0", "onempobs0"),
            imethod = 1,
@@ -656,6 +1684,9 @@ rzipois <- function(n, lambda, pstr0 = 0) {
            zero = "onempobs0") {
 
 
+
+  if (!isFALSE(H1trick) && !isTRUE(H1trick))
+    stop("bad input for argument 'H1trick'")
 
   if (is.character(llambda))
     llambda <- substitute(y9, list(y9 = llambda))
@@ -670,7 +1701,10 @@ rzipois <- function(n, lambda, pstr0 = 0) {
   lonempobs0 <- attr(eonempobs0, "function.name")
 
   type.fitted <- match.arg(type.fitted,
-                 c("mean", "lambda", "pobs0", "onempobs0"))[1]
+      c("mean", "lambda", "pobs0", "onempobs0"))[1]
+
+  yflated <- if (isTRUE(parallel) &&
+    H1trick && is.zero(zero)) 0 else NULL
 
 
   new("vglmff",
@@ -678,30 +1712,50 @@ rzipois <- function(n, lambda, pstr0 = 0) {
         "(Bernoulli and positive-Poisson ",
         "conditional model)\n\n",
         "Links:    ",
-        namesof("lambda",     llambda,    earg = elambda,
+        namesof("lambda",     llambda,    elambda,
                 tag = FALSE), ", ",
-        namesof("onempobs0",  lonempobs0, earg = eonempobs0,
+        namesof("onempobs0",  lonempobs0, eonempobs0,
                 tag = FALSE), "\n",
-        "Mean:     onempobs0 * lambda / (1 - exp(-lambda))"),
+ "Mean:     onempobs0 * lambda / (1 - exp(-lambda))"),
 
   constraints = eval(substitute(expression({
 
-    constraints <- cm.zero.VGAM(constraints, x = x, .zero ,
-                     M = M, M1 = 2,
+    parmat <- kronecker(diag(M / 2), rbind(1, 1))
+    constraints <- cm.VGAM(parmat, x = x,
+                           apply.int = TRUE,
+                           bool = .parallel ,
+                           constraints = constraints)
+
+    if ( .H1trick ) {
+      if (!any(names(constraints) == "(Intercept)"))
+        stop("the intercept term is missing")
+      constraints[["(Intercept)"]] <-
+        kronecker(diag(M/2), matrix(-c(0, 1, 1, 1), 2))
+    }
+  
+
+    constraints <- cm.zero.VGAM(constraints, x = x,
+                                .zero , M = M, M1 = 2,
                      predictors.names = predictors.names)
-  }), list( .zero = zero ))),
+  }),
+  list(
+        .zero = zero ))),
 
   infos = eval(substitute(function(...) {
     list(M1 = 2,
          Q1 = 1,
          expected = TRUE,
          multipleResponses = TRUE,
+         H1trick = .H1trick ,
+         parallel = .parallel ,
+         yflated = .yflated ,
          parameters.names = c("lambda", "onempobs0"),
          type.fitted  = .type.fitted ,
          zero = .zero )
-  }, list( .zero = zero,
-           .type.fitted = type.fitted
-         ))),
+  },
+  list( .parallel = parallel, .H1trick = H1trick, 
+        .yflated = yflated,
+        .zero = zero, .type.fitted = type.fitted ))),
 
   rqresslot = eval(substitute(
     function(mu, y, w, eta, extra = NULL) {
@@ -709,17 +1763,18 @@ rzipois <- function(n, lambda, pstr0 = 0) {
     M1 <- 2
     lambda    <- cbind(eta2theta(eta[, M1*(1:NOS)-1,
                                      drop = FALSE],
-                                 .llambda    , .elambda    ))
+                       .llambda    , .elambda    ))
     onempobs0 <- cbind(eta2theta(eta[, M1*(1:NOS)-0,
                                      drop = FALSE],
-                                 .lonempobs0 , .eonempobs0 ))
+                       .lonempobs0 , .eonempobs0 ))
 
     scrambleseed <- runif(1)  # To scramble the seed
     qnorm(runif(length(y),
-                pzapois(y - 1, pobs0 = 1 - onempobs0, lambda),
-                pzapois(y    , pobs0 = 1 - onempobs0, lambda)))
-  }, list( .lonempobs0 = lonempobs0, .llambda = llambda,
-           .eonempobs0 = eonempobs0, .elambda = elambda ))),
+      pzapois(y - 1, pobs0 = 1 - onempobs0, lambda),
+      pzapois(y    , pobs0 = 1 - onempobs0, lambda)))
+  },
+  list( .lonempobs0 = lonempobs0, .llambda = llambda,
+        .eonempobs0 = eonempobs0, .elambda = elambda ))),
 
 
   initialize = eval(substitute(expression({
@@ -739,81 +1794,93 @@ rzipois <- function(n, lambda, pstr0 = 0) {
 
 
     extra$y0 <- y0 <- ifelse(y == 0, 1, 0)
-    extra$NOS <- NOS <- ncoly <- ncol(y)  # Number of species
-    extra$skip.these <- skip.these <- matrix(as.logical(y0),
-                                             n, NOS)
+    extra$NOS <- NOS <- ncoly <-
+        ncol(y)  # Number of species
+    extra$skip.these <- skip.these <-
+        matrix(as.logical(y0), n, NOS)
 
     extra$type.fitted <- .type.fitted
     extra$colnames.y  <- colnames(y)
 
-    mynames1 <- param.names("lambda",    ncoly, skip1 = TRUE)
-    mynames2 <- param.names("onempobs0", ncoly, skip1 = TRUE)
+    mynames1 <- param.names("lambda",    ncoly,
+                            skip1 = TRUE)
+    mynames2 <- param.names("onempobs0", ncoly,
+                            skip1 = TRUE)
     predictors.names <-
-  c(namesof(mynames1, .llambda,     .elambda    , tag = FALSE),
-    namesof(mynames2, .lonempobs0 , .eonempobs0 , tag = FALSE))[
+        c(namesof(mynames1, .llambda,     .elambda    ,
+                  tag = FALSE),
+          namesof(mynames2, .lonempobs0 , .eonempobs0 ,
+                  tag = FALSE))[
        interleave.VGAM(M1*NOS, M1 = M1)]
 
     if (!length(etastart)) {
-      lambda.init <- Init.mu(y = y, w = w, imethod = .imethod ,
-                             imu = .ilambda,  # x = x,
-                             ishrinkage = .ishrinkage,
-                             pos.only = TRUE,
-                             probs.y = .probs.y )
+      lambda.init <-
+        Init.mu(y = y, w = w, imethod = .imethod ,
+                imu = .ilambda,  # x = x,
+                ishrinkage = .ishrinkage,
+                pos.only = TRUE,
+                probs.y = .probs.y )
 
       etastart <-
-        cbind(theta2eta(lambda.init, .llambda , .elambda ),
-              theta2eta(1 - (0.5 + w * y0) / (1 + w),
-                        .lonempobs0 , earg = .eonempobs0 ))
+      cbind(theta2eta(lambda.init, .llambda , .elambda ),
+            theta2eta(1 - (0.5 + w * y0) / (1 + w),
+                      .lonempobs0 , earg = .eonempobs0 ))
 
-      etastart <- etastart[, interleave.VGAM(ncol(etastart),
-                                             M1 = M1)]
+      etastart <- etastart[, interleave.VGAM(
+            ncol(etastart),
+            M1 = M1)]
     }
-  }), list( .lonempobs0 = lonempobs0, .llambda = llambda,
-            .eonempobs0 = eonempobs0, .elambda = elambda,
-                                      .ilambda = ilambda,
-            .ishrinkage = ishrinkage, .probs.y = probs.y,
-            .type.fitted = type.fitted,
-            .imethod = imethod ))),
+  }),
+  list( .lonempobs0 = lonempobs0, .llambda = llambda,
+        .eonempobs0 = eonempobs0, .elambda = elambda,
+                                  .ilambda = ilambda,
+        .ishrinkage = ishrinkage, .probs.y = probs.y,
+        .type.fitted = type.fitted,
+        .imethod = imethod ))),
   linkinv = eval(substitute(function(eta, extra = NULL) {
-   type.fitted <- if (length(extra$type.fitted))
-                    extra$type.fitted else {
-                      warning("cannot find 'type.fitted'. ",
-                              "Returning the 'mean'.")
-                      "mean"
+    type.fitted <- if (length(extra$type.fitted))
+                  extra$type.fitted else {
+                  warning("cannot find 'type.fitted'.",
+                          " Returning the 'mean'.")
+                  "mean"
                   }
 
     type.fitted <- match.arg(type.fitted,
-                   c("mean", "lambda", "pobs0", "onempobs0"))[1]
+      c("mean", "lambda", "pobs0", "onempobs0"))[1]
 
     M1 <- 2
     NOS <- ncol(eta) / M1
 
-   lambda    <-
+    lambda    <-
        cbind(eta2theta(eta[, M1*(1:NOS)-1, drop = FALSE],
-                                 .llambda    , .elambda    ))
-   onempobs0 <-
+                       .llambda    , .elambda    ))
+    onempobs0 <-
        cbind(eta2theta(eta[, M1*(1:NOS)-0, drop = FALSE],
-                                 .lonempobs0 , .eonempobs0 ))
+                       .lonempobs0 , .eonempobs0 ))
 
 
     ans <- switch(type.fitted,
-           "mean"      = onempobs0 * lambda / (-expm1(-lambda)),
-           "lambda"    =    lambda,
-           "pobs0"     = 1 - onempobs0,  # P(Y=0)
-           "onempobs0" =     onempobs0)  # P(Y>0)
-    label.cols.y(ans, colnames.y = extra$colnames.y, NOS = NOS)
-  }, list( .lonempobs0 = lonempobs0, .llambda = llambda,
-           .eonempobs0 = eonempobs0, .elambda = elambda ))),
+    "mean"      = onempobs0 * lambda / (-expm1(-lambda)),
+    "lambda"    =    lambda,
+    "pobs0"     = 1 - onempobs0,  # P(Y=0)
+    "onempobs0" =     onempobs0)  # P(Y>0)
+    label.cols.y(ans, colnames.y = extra$colnames.y,
+                 NOS = NOS)
+  },
+  list( .lonempobs0 = lonempobs0, .llambda = llambda,
+        .eonempobs0 = eonempobs0, .elambda = elambda ))),
   last = eval(substitute(expression({
     misc$expected <- TRUE
     misc$multipleResponses <- TRUE
 
     temp.names <- c(rep_len( .llambda    , NOS),
                     rep_len( .lonempobs0 , NOS))
-    temp.names <- temp.names[interleave.VGAM(M1*NOS, M1 = M1)]
+    temp.names <-
+        temp.names[interleave.VGAM(M1*NOS, M1 = M1)]
     misc$link  <- temp.names
     names(misc$link) <-
-      c(mynames1, mynames2)[interleave.VGAM(M1*NOS, M1 = M1)]
+        c(mynames1,
+          mynames2)[interleave.VGAM(M1*NOS, M1 = M1)]
 
     misc$earg <- vector("list", M1 * NOS)
     names(misc$earg) <- names(misc$link)
@@ -821,8 +1888,9 @@ rzipois <- function(n, lambda, pstr0 = 0) {
       misc$earg[[M1*ii-1]] <- .elambda
       misc$earg[[M1*ii  ]] <- .eonempobs0
     }
-  }), list( .lonempobs0 = lonempobs0, .llambda = llambda,
-            .eonempobs0 = eonempobs0, .elambda = elambda ))),
+  }),
+  list( .lonempobs0 = lonempobs0, .llambda = llambda,
+        .eonempobs0 = eonempobs0, .elambda = elambda ))),
   loglikelihood = eval(substitute(
     function(mu, y, w, residuals = FALSE, eta,
              extra = NULL,
@@ -831,11 +1899,11 @@ rzipois <- function(n, lambda, pstr0 = 0) {
     M1 <- 2
 
     lambda    <- cbind(eta2theta(eta[, M1*(1:NOS)-1,
-                                     drop = FALSE],
-                                 .llambda    , .elambda    ))
+                        drop = FALSE],
+                        .llambda    , .elambda    ))
     onempobs0 <- cbind(eta2theta(eta[, M1*(1:NOS)-0,
-                                     drop = FALSE],
-                                 .lonempobs0 , .eonempobs0 ))
+                        drop = FALSE],
+                        .lonempobs0 , .eonempobs0 ))
 
     if (residuals) {
       stop("loglikelihood residuals not implemented yet")
@@ -849,8 +1917,9 @@ rzipois <- function(n, lambda, pstr0 = 0) {
         ll.elts
       }
     }
-  }, list( .lonempobs0 = lonempobs0, .llambda = llambda,
-           .eonempobs0 = eonempobs0, .elambda = elambda ))),
+  },
+  list( .lonempobs0 = lonempobs0, .llambda = llambda,
+        .eonempobs0 = eonempobs0, .elambda = elambda ))),
   vfamily = c("zapoissonff"),
 
 
@@ -863,12 +1932,13 @@ rzipois <- function(n, lambda, pstr0 = 0) {
     onempobs0 <- eta2theta(eta[, !TFvec, drop=FALSE],
                            .lonempobs0 , e= .eonempobs0 )
 
-    okay1 <- all(is.finite(lambda))    && all(0 < lambda) &&
+    okay1 <- all(is.finite(lambda)) && all(0 < lambda) &&
              all(is.finite(onempobs0)) &&
              all(0 < onempobs0 & onempobs0 < 1)
     okay1
-  }, list( .lonempobs0 = lonempobs0, .llambda = llambda,
-           .eonempobs0 = eonempobs0, .elambda = elambda ))),
+  },
+  list( .lonempobs0 = lonempobs0, .llambda = llambda,
+        .eonempobs0 = eonempobs0, .elambda = elambda ))),
 
   simslot = eval(substitute(
   function(object, nsim) {
@@ -878,14 +1948,17 @@ rzipois <- function(n, lambda, pstr0 = 0) {
     if (any(pwts != 1))
       warning("ignoring prior weights")
     eta <- predict(object)
-    lambda    <- eta2theta(eta[, c(TRUE, FALSE)], .llambda    ,
+    lambda    <- eta2theta(eta[, c(TRUE, FALSE)],
+                           .llambda    ,
                            earg = .elambda    )
-    onempobs0 <- eta2theta(eta[, c(FALSE, TRUE)], .lonempobs0 ,
+    onempobs0 <- eta2theta(eta[, c(FALSE, TRUE)],
+                           .lonempobs0 ,
                            earg = .eonempobs0 )
     rzapois(nsim * length(lambda), lambda = lambda,
             pobs0 = 1 - onempobs0)
-  }, list( .lonempobs0 = lonempobs0, .llambda = llambda,
-           .eonempobs0 = eonempobs0, .elambda = elambda ))),
+  },
+  list( .lonempobs0 = lonempobs0, .llambda = llambda,
+        .eonempobs0 = eonempobs0, .elambda = elambda ))),
 
 
 
@@ -895,10 +1968,12 @@ rzipois <- function(n, lambda, pstr0 = 0) {
     y0 <- extra$y0
     skip <- extra$skip.these
 
-    lambda   <- cbind(eta2theta(eta[, M1*(1:NOS)-1, drop = FALSE],
-                                .llambda, earg = .elambda ))
-    omphimat <- cbind(eta2theta(eta[, M1*(1:NOS)-0, drop = FALSE],
-                                .lonempobs0, earg = .eonempobs0 ))
+    lambda   <- cbind(eta2theta(eta[, M1*(1:NOS)-1,
+                      drop = FALSE],
+                      .llambda, earg = .elambda ))
+    omphimat <- cbind(eta2theta(eta[, M1*(1:NOS)-0,
+                      drop = FALSE],
+                      .lonempobs0, earg = .eonempobs0 ))
     phimat <- 1 - omphimat
 
 
@@ -910,21 +1985,24 @@ rzipois <- function(n, lambda, pstr0 = 0) {
             -1 / phimat[skip[, spp.], spp.]
       dl.dlambda[skip[, spp.], spp.] <-  0
     }
-    dlambda.deta <- dtheta.deta(lambda, .llambda , .elambda )
+    dlambda.deta <-
+        dtheta.deta(lambda, .llambda , .elambda )
     mu.phi0 <- omphimat
 
     temp3 <- if ( FALSE && .lonempobs0 == "logitlink") {
     } else {
- c(w) * dtheta.deta(mu.phi0, .lonempobs0 , earg = .eonempobs0 ) *
-        dl.dPHImat
+    c(w) *
+    dtheta.deta(mu.phi0, .lonempobs0 , .eonempobs0 ) *
+    dl.dPHImat
     }
 
     ans <- cbind(c(w) * dl.dlambda * dlambda.deta,
                  temp3)
     ans <- ans[, interleave.VGAM(ncol(ans), M1 = M1)]
     ans
-  }), list( .lonempobs0 = lonempobs0, .llambda = llambda,
-            .eonempobs0 = eonempobs0, .elambda = elambda ))),
+  }),
+  list( .lonempobs0 = lonempobs0, .llambda = llambda,
+        .eonempobs0 = eonempobs0, .elambda = elambda ))),
   weight = eval(substitute(expression({
 
     wz <- matrix(0.0, n, M1 * NOS)
@@ -957,8 +2035,9 @@ rzipois <- function(n, lambda, pstr0 = 0) {
 
 
     wz
-  }), list( .lonempobs0 = lonempobs0,
-            .eonempobs0 = eonempobs0 ))))
+  }),
+  list( .lonempobs0 = lonempobs0,
+        .eonempobs0 = eonempobs0 ))))
 }  # End of zapoissonff
 
 
@@ -987,11 +2066,12 @@ zanegbinomial.control <-
     type.fitted = c("mean", "munb", "pobs0"),
     mds.min = 1e-3,
     nsimEIM = 500,
-    cutoff.prob = 0.999,  # higher is better for large 'size'
+    cutoff.prob = 0.999,  # higher isbetter 4large 'size'
     eps.trig = 1e-7,
     max.support = 4000,  # 20160127; I have changed this
     max.chunk.MB = 30,  # max.memory = Inf is allowed
-    lpobs0 = "logitlink", lmunb = "loglink", lsize = "loglink",
+    lpobs0 = "logitlink",
+    lmunb = "loglink", lsize = "loglink",
     imethod = 1,
     ipobs0 = NULL,
     imunb = NULL,
@@ -1007,7 +2087,7 @@ zanegbinomial.control <-
 
 
   if (!is.Numeric(imethod, length.arg = 1,
-                  integer.valued = TRUE, positive = TRUE) ||
+      integer.valued = TRUE, positive = TRUE) ||
       imethod > 2)
     stop("argument 'imethod' must be 1 or 2")
 
@@ -1018,10 +2098,10 @@ zanegbinomial.control <-
          " smaller in value")
 
   if (!is.Numeric(nsimEIM, length.arg = 1,
-                  positive = TRUE, integer.valued = TRUE))
+            positive = TRUE, integer.valued = TRUE))
     stop("argument 'nsimEIM' must be a positive integer")
   if (nsimEIM <= 30)
-    warning("argument 'nsimEIM' should be greater than 30, say")
+    warning("'nsimEIM' should be > 30, say")
 
 
   if (length(ipobs0) &&
@@ -1030,7 +2110,8 @@ zanegbinomial.control <-
     stop("If given, argument 'ipobs0' must contain",
          "values in (0,1) only")
 
-  if (length(isize) && !is.Numeric(isize, positive = TRUE))
+  if (length(isize) &&
+    !is.Numeric(isize, positive = TRUE))
     stop("If given, argument 'isize' must contain ",
          "positive values only")
 
@@ -1054,22 +2135,22 @@ zanegbinomial.control <-
 
 
   type.fitted <- match.arg(type.fitted,
-                           c("mean", "munb", "pobs0"))[1]
+                c("mean", "munb", "pobs0"))[1]
 
-  ipobs0.small <- 1/64  # A number easily represented exactly
+  ipobs0.small <- 1/64  # Easily represented exactly
 
   new("vglmff",
   blurb = c("Zero-altered negative binomial (Bernoulli and\n",
-            "positive-negative binomial conditional model)\n\n",
-            "Links:    ",
-            namesof("pobs0", lpobs0, epobs0, tag = FALSE), ", ",
-            namesof("munb",  lmunb,  emunb,  tag = FALSE), ", ",
-            namesof("size",  lsize,  esize,  tag = FALSE), "\n",
-    "Mean:     (1 - pobs0) * munb / (1 - (size / (size + ",
-                                          "munb))^size)"),
+   "positive-negative binomial conditional model)\n\n",
+   "Links:    ",
+   namesof("pobs0", lpobs0, epobs0, tag = FALSE), ", ",
+   namesof("munb",  lmunb,  emunb,  tag = FALSE), ", ",
+   namesof("size",  lsize,  esize,  tag = FALSE), "\n",
+   "Mean:  (1 - pobs0) * munb / (1 - (size / (size + ",
+                                      "munb))^size)"),
   constraints = eval(substitute(expression({
-    constraints <- cm.zero.VGAM(constraints, x = x, .zero ,
-                     M = M, M1 = 3,
+    constraints <- cm.zero.VGAM(constraints, x = x,
+                     .zero , M = M, M1 = 3,
                      predictors.names = predictors.names)
   }), list( .zero = zero ))),
 
@@ -1086,11 +2167,11 @@ zanegbinomial.control <-
          eps.trig = .eps.trig ,
          type.fitted  = .type.fitted ,
          zero = .zero )
-  }, list( .zero = zero, .imethod = imethod,
-           .nsimEIM = nsimEIM, .eps.trig = eps.trig,
-           .type.fitted = type.fitted,
-           .mds.min = mds.min
-         ))),
+  },
+  list( .zero = zero, .imethod = imethod,
+        .nsimEIM = nsimEIM, .eps.trig = eps.trig,
+        .type.fitted = type.fitted,
+        .mds.min = mds.min ))),
 
   initialize = eval(substitute(expression({
     M1 <- 3
@@ -1108,7 +2189,7 @@ zanegbinomial.control <-
     y <- temp16$y
 
 
-    extra$NOS <- NOS <- ncoly <- ncol(y)  # Number of species
+    extra$NOS <- NOS <- ncoly <- ncol(y)  # Num x species
     M <- M1 * ncoly
 
     extra$type.fitted <- .type.fitted
@@ -1118,10 +2199,10 @@ zanegbinomial.control <-
     mynames2 <- param.names("munb",  NOS, skip1 = TRUE)
     mynames3 <- param.names("size",  NOS, skip1 = TRUE)
     predictors.names <-
-        c(namesof(mynames1, .lpobs0 , .epobs0 , tag = FALSE),
-          namesof(mynames2, .lmunb  , .emunb  , tag = FALSE),
-          namesof(mynames3, .lsize  , .esize  , tag = FALSE))[
-          interleave.VGAM(M1*NOS, M1 = M1)]
+    c(namesof(mynames1, .lpobs0 , .epobs0 , tag = FALSE),
+      namesof(mynames2, .lmunb  , .emunb  , tag = FALSE),
+      namesof(mynames3, .lsize  , .esize  , tag = FALSE))[
+      interleave.VGAM(M1*NOS, M1 = M1)]
 
 
     extra$y0 <- y0 <- ifelse(y == 0, 1, 0)
@@ -1154,19 +2235,20 @@ zanegbinomial.control <-
           munb.init.jay <- imunb[, jay]
 
 
-        gsize <- gsize.mux * 0.5 * (mean(munb.init.jay) +
-                 weighted.mean(posyvec, w = w[TFvec, jay]))
+        gsize <- gsize.mux * 0.5 *
+            (mean(munb.init.jay) +
+             weighted.mean(posyvec, w = w[TFvec, jay]))
         if (length( .isize ))
-          gsize <- .isize  # isize is on an absolute scale
+          gsize <- .isize  # isize is on an abs scale
 
 
 
         try.this <-
           grid.search2(munb.init.jay, gsize,
               objfun = posNBD.Loglikfun2,
-              y = posyvec,  # x = x[TFvec, , drop = FALSE],
+              y = posyvec,  # x = x[TFvec, , drop = F],
               w = w[TFvec, jay],
-              ret.objfun = TRUE)  # Last value is the loglik
+              ret.objfun = TRUE)  # Last value is \ell
         munb.init[, jay] <- try.this["Value1"]
         size.init[, jay] <- try.this["Value2"]
       }  # for (jay ...)
@@ -1175,8 +2257,8 @@ zanegbinomial.control <-
 
 
       pobs0.init <- matrix(if (length( .ipobs0 ))
-                           .ipobs0 else -1,
-                           nrow = n, ncol = NOS, byrow = TRUE)
+                           .ipobs0 else -1, nrow = n, 
+                           ncol = NOS, byrow = TRUE)
       for (jay in 1:NOS) {
         if (any(pobs0.init[, jay] < 0)) {
           index.y0 <- (y[, jay] < 0.5)
@@ -1189,11 +2271,12 @@ zanegbinomial.control <-
 
 
 
-      etastart <- cbind(theta2eta(pobs0.init, .lpobs0 , .epobs0 ),
-                        theta2eta(munb.init,  .lmunb  , .emunb  ),
-                        theta2eta(size.init,  .lsize  , .esize  ))
-      etastart <- etastart[, interleave.VGAM(ncol(etastart),
-                                             M1 = M1)]
+    etastart <-
+      cbind(theta2eta(pobs0.init, .lpobs0 , .epobs0 ),
+            theta2eta(munb.init,  .lmunb  , .emunb  ),
+            theta2eta(size.init,  .lsize  , .esize  ))
+    etastart <- etastart[, interleave.VGAM(ncol(etastart),
+                                           M1 = M1)]
     }  # End of if (!length(etastart))
 
 
@@ -1205,19 +2288,20 @@ zanegbinomial.control <-
         .imunb = imunb,
         .gprobs.y = gprobs.y, .gsize.mux = gsize.mux,
         .imethod = imethod,
-        .type.fitted = type.fitted, .iprobs.y = iprobs.y ))),
+        .type.fitted = type.fitted,
+        .iprobs.y = iprobs.y ))),
 
 
   linkinv = eval(substitute(function(eta, extra = NULL) {
     type.fitted <- if (length(extra$type.fitted))
                      extra$type.fitted else {
-                     warning("cannot find 'type.fitted'. ",
-                             "Returning the 'mean'.")
-                     "mean"
-                   }
+          warning("cannot find 'type.fitted'. ",
+                  "Returning the 'mean'.")
+          "mean"
+        }
 
     type.fitted <- match.arg(type.fitted,
-                             c("mean", "munb", "pobs0"))[1]
+                   c("mean", "munb", "pobs0"))[1]
 
     M1 <- 3
     NOS <- ncol(eta) / M1
@@ -1233,18 +2317,20 @@ zanegbinomial.control <-
 
     smallval <- .mds.min  # Something like this is needed
     if (any(big.size <- munb / kmat < smallval)) {
-      prob0[big.size]  <- exp(-munb[big.size])  # The limit
-      oneminusf0[big.size] <- -expm1(-munb[big.size])
+    prob0[big.size] <- exp(-munb[big.size])  # The limit
+    oneminusf0[big.size] <- -expm1(-munb[big.size])
     }
 
     ans <- switch(type.fitted,
-                  "mean"      = (1 - phi0) * munb / oneminusf0,
-                  "munb"      = munb,
-                  "pobs0"     = phi0)  # P(Y=0)
-    label.cols.y(ans, colnames.y = extra$colnames.y, NOS = NOS)
-  }, list( .lpobs0 = lpobs0, .lsize = lsize, .lmunb = lmunb,
-           .epobs0 = epobs0, .emunb = emunb, .esize = esize,
-           .mds.min = mds.min ))),
+           "mean"      = (1 - phi0) * munb / oneminusf0,
+           "munb"      = munb,
+           "pobs0"     = phi0)  # P(Y=0)
+    label.cols.y(ans, colnames.y = extra$colnames.y,
+                 NOS = NOS)
+  },
+  list( .lpobs0 = lpobs0, .lsize = lsize, .lmunb = lmunb,
+        .epobs0 = epobs0, .emunb = emunb, .esize = esize,
+        .mds.min = mds.min ))),
 
 
   last = eval(substitute(expression({
@@ -1253,9 +2339,10 @@ zanegbinomial.control <-
         rep_len( .lmunb  , NOS),
         rep_len( .lsize  , NOS))[interleave.VGAM(M1 * NOS,
                                                  M1 = M1)]
-    temp.names <- c(mynames1,
-                    mynames2,
-                    mynames3)[interleave.VGAM(M1*NOS, M1 = M1)]
+    temp.names <-
+        c(mynames1,
+          mynames2,
+          mynames3)[interleave.VGAM(M1*NOS, M1 = M1)]
     names(misc$link) <- temp.names
 
     misc$earg <- vector("list", M1*NOS)
@@ -1270,24 +2357,25 @@ zanegbinomial.control <-
     misc$ipobs0  <- .ipobs0
     misc$isize <- .isize
     misc$multipleResponses <- TRUE
-  }), list( .lpobs0 = lpobs0, .lmunb = lmunb, .lsize = lsize,
-            .epobs0 = epobs0, .emunb = emunb, .esize = esize,
-            .ipobs0 = ipobs0,                 .isize = isize,
-            .nsimEIM = nsimEIM ))),
+  }),
+  list( .lpobs0 = lpobs0, .lmunb = lmunb, .lsize = lsize,
+        .epobs0 = epobs0, .emunb = emunb, .esize = esize,
+        .ipobs0 = ipobs0,                 .isize = isize,
+        .nsimEIM = nsimEIM ))),
   loglikelihood = eval(substitute(
     function(mu, y, w, residuals = FALSE, eta,
              extra = NULL,
              summation = TRUE) {
     M1 <- 3
     NOS <- ncol(eta) / M1
-    phi0 <- eta2theta(eta[, M1*(1:NOS)-2], .lpobs0 , .epobs0 )
-    munb <- eta2theta(eta[, M1*(1:NOS)-1], .lmunb  , .emunb  )
-    size <- eta2theta(eta[, M1*(1:NOS)  ], .lsize  , .esize  )
+  phi0 <- eta2theta(eta[, M1*(1:NOS)-2], .lpobs0 , .epobs0 )
+  munb <- eta2theta(eta[, M1*(1:NOS)-1], .lmunb  , .emunb  )
+  size <- eta2theta(eta[, M1*(1:NOS)  ], .lsize  , .esize  )
     if (residuals) {
       stop("loglikelihood residuals not implemented yet")
     } else {
       ll.elts <-
-        c(w) * dzanegbin(x = y, pobs0 = phi0,
+        c(w) * dzanegbin(y, pobs0 = phi0,
                          munb = munb, size = size,
                          log = TRUE)
       if (summation) {
@@ -1296,9 +2384,10 @@ zanegbinomial.control <-
         ll.elts
       }
     }
-    },
-    list( .lpobs0 = lpobs0, .lmunb = lmunb, .lsize = lsize,
-          .epobs0 = epobs0, .emunb = emunb, .esize = esize ))),
+  },
+  list( .lpobs0 = lpobs0, .lmunb = lmunb, .lsize = lsize,
+        .epobs0 = epobs0, .emunb = emunb, .esize = esize
+       ))),
   vfamily = c("zanegbinomial"),
 
 
@@ -1320,8 +2409,10 @@ zanegbinomial.control <-
                       .lsize  , earg = .esize  )
     rzanegbin(nsim * length(munb),
               pobs0 = phi0, munb = munb, size = kmat)
-  }, list( .lpobs0 = lpobs0, .lmunb = lmunb, .lsize = lsize,
-           .epobs0 = epobs0, .emunb = emunb, .esize = esize ))),
+  },
+  list( .lpobs0 = lpobs0, .lmunb = lmunb, .lsize = lsize,
+        .epobs0 = epobs0, .emunb = emunb, .esize = esize
+       ))),
 
 
   validparams = eval(substitute(function(eta, y, extra = NULL) {
@@ -1334,20 +2425,22 @@ zanegbinomial.control <-
     size <- eta2theta(eta[, M1*(1:NOS)  , drop = FALSE],
                       .lsize , earg = .esize )
 
-    okay1 <- all(is.finite(munb)) && all(0 < munb) &&
-             all(is.finite(size)) && all(0 < size) &&
-             all(is.finite(phi0)) && all(0 < phi0 & phi0 < 1)
+    okay1 <-
+        all(is.finite(munb)) && all(0 < munb) &&
+        all(is.finite(size)) && all(0 < size) &&
+        all(is.finite(phi0)) && all(0 < phi0 & phi0 < 1)
     smallval <- .mds.min  # .munb.div.size
     overdispersion <- if (okay1)
-                      all(smallval < munb / size) else FALSE
+       all(smallval < munb / size) else FALSE
     if (!overdispersion)
-      warning("parameter 'size' has very large values; ",
-              "try fitting a zero-altered Poisson ",
-              "model instead.")
+      warning("'size' has very large values; ",
+      "try fitting a zero-altered Poisson ",
+      "model instead.")
     okay1 && overdispersion
-  }, list( .lpobs0 = lpobs0, .lmunb = lmunb, .lsize = lsize,
-           .epobs0 = epobs0, .emunb = emunb, .esize = esize,
-           .mds.min = mds.min))),
+  },
+  list( .lpobs0 = lpobs0, .lmunb = lmunb, .lsize = lsize,
+        .epobs0 = epobs0, .emunb = emunb, .esize = esize,
+        .mds.min = mds.min))),
 
 
 
@@ -1374,16 +2467,16 @@ zanegbinomial.control <-
     smallval <- .mds.min  # Something like this is needed
     if (any(big.size <- munb / kmat < smallval)) {
       if (FALSE)
-        warning("parameter 'size' has very large values; ",
-                "try fitting a zero-altered Poisson ",
-                "model instead")
+        warning("'size' has very large values; ",
+        "try fitting a zero-altered Poisson ",
+        "model instead")
       kmat[big.size] <- munb[big.size] / smallval
     }
 
 
 
 
-    tempk <- 1 / (1 + munb / kmat)  # kmat / (kmat + munb)
+    tempk <- 1 / (1 + munb / kmat)  # kmat/(kmat + munb)
     tempm <- munb / (kmat + munb)
     prob0  <- tempk^kmat
     oneminusf0  <- 1 - prob0
@@ -1394,13 +2487,13 @@ zanegbinomial.control <-
                    1 / kmat) / (1 + munb / kmat)
     df02.dkmat2 <- prob0 * ((tempm^2) / kmat + AA16^2)
     df02.dkmat.dmunb <- -prob0 * (tempm / kmat +
-                                  AA16) / (1 + munb / kmat)
+                         AA16) / (1 + munb / kmat)
 
 
 
 
     if (any(big.size)) {
-      prob0[big.size]  <- exp(-munb[big.size])  # The limit
+      prob0[big.size] <- exp(-munb[big.size])  #The limit
       oneminusf0[big.size] <- -expm1(-munb[big.size])
         df0.dmunb[big.size] <- -tempk[big.size] *
             prob0[big.size]
@@ -1422,18 +2515,20 @@ zanegbinomial.control <-
 
 
     dl.dphi0 <- -1 / (1 - phi0)
-    dl.dmunb <- y / munb - (1 + y/kmat) / (1 + munb/kmat) +
+    dl.dmunb <- y / munb -
+                (1 + y/kmat) / (1 + munb/kmat) +
                 df0.dmunb / oneminusf0
     dl.dsize <- digamma(y + kmat) - digamma(kmat) -
-                (y - munb) / (munb + kmat) + log(tempk) +
-                df0.dkmat / oneminusf0
+        (y - munb) / (munb + kmat) +
+        log(tempk) +
+        df0.dkmat / oneminusf0
 
 
     if (any(big.size)) {
     }
 
 
-    dl.dphi0[y == 0] <-  1 / phi0[y == 0]  # Do it in one line
+    dl.dphi0[y == 0] <- 1 / phi0[y == 0]  # Doitin 1 line
     skip <- extra$skip.these
     for (spp. in 1:NOS) {
       dl.dsize[skip[, spp.], spp.] <-
@@ -1455,9 +2550,10 @@ zanegbinomial.control <-
 
 
     ans
-  }), list( .lpobs0 = lpobs0 , .lmunb = lmunb , .lsize = lsize ,
-            .epobs0 = epobs0 , .emunb = emunb , .esize = esize,
-            .mds.min = mds.min ))),
+  }),
+  list( .lpobs0 = lpobs0, .lmunb = lmunb, .lsize = lsize,
+        .epobs0 = epobs0, .emunb = emunb, .esize = esize,
+        .mds.min = mds.min ))),
 
 
 
@@ -1472,7 +2568,8 @@ zanegbinomial.control <-
     mu.phi0 <- phi0  # pobs0  # phi0
     tmp100 <- mu.phi0 * (1 - mu.phi0)
     wz[, (1:NOS)*M1 - 2] <-
-    if ( .lpobs0 == "logitlink" && is.empty.list( .epobs0 )) {
+    if ( .lpobs0 == "logitlink" &&
+         is.empty.list( .epobs0 )) {
         cbind(c(w) * tmp100)
     } else {
       cbind(c(w) * (1 / tmp100) *
@@ -1485,7 +2582,7 @@ zanegbinomial.control <-
         df02.dmunb2 / oneminusf0 -
         (df0.dmunb / oneminusf0)^2
     wz[,     M1*(1:NOS) - 1] <- c(w) * (1 - phi0) *
-                                ned2l.dmunb2 * dmunb.deta^2
+                      ned2l.dmunb2 * dmunb.deta^2
 
 
     ned2l.dmunbsize <- (munb - mymu) / (munb + kmat)^2 -
@@ -1519,9 +2616,10 @@ zanegbinomial.control <-
                   (Q.maxs - Q.mins < max.support) else
               FALSE
       if ((NN <- sum(ind1)) > 0) {
-        Object.Size <- NN * 8 * max(Q.maxs - Q.mins) / (2^20)
+        Object.Size <- NN * 8 *
+            max(Q.maxs - Q.mins) / (2^20)
         n.chunks <- if (intercept.only) 1 else
-                    max(1, ceiling( Object.Size / max.chunk.MB))
+          max(1, ceiling( Object.Size / max.chunk.MB))
         chunk.rows <- ceiling(NN / n.chunks)
         ind2[, jay] <- ind1  # Save this
         wind2 <- which(ind1)
@@ -1534,7 +2632,7 @@ zanegbinomial.control <-
           sind2 <- wind2[lwr.ptr:upr.ptr]
           aaa <-
           wz[sind2, M1*jay] <-
-            EIM.posNB.specialp(munb        = munb[sind2, jay],
+            EIM.posNB.specialp(munb = munb[sind2, jay],
                    size        = kmat[sind2, jay],
                    y.max = max(Q.maxs[sind2]),
                    cutoff.prob = .cutoff.prob ,
@@ -1556,8 +2654,8 @@ zanegbinomial.control <-
 
 
 
-          if (any(eim.kk.TF <-       wz[sind2, M1*jay] <= 0 |
-                               is.na(wz[sind2, M1*jay]))) {
+          if (any(eim.kk.TF <- wz[sind2, M1*jay] <= 0 |
+                         is.na(wz[sind2, M1*jay]))) {
             ind2[sind2[eim.kk.TF], jay] <- FALSE
           }
 
@@ -1584,10 +2682,11 @@ zanegbinomial.control <-
           ysim <- rzanegbin(sum(ii.TF),
                             munb = muvec, size = kkvec,
                             pobs0 = phi0[ii.TF, jay])
-          dl.dk <- digamma(ysim + kkvec) - digamma(kkvec) -
+          dl.dk <- digamma(ysim + kkvec) -
+                   digamma(kkvec) -
                    (ysim - muvec) / (muvec + kkvec) +
                    log1p(-muvec / (kkvec + muvec)) +
-                   df0.dkmat[ii.TF, jay] / oneminusf0[ii.TF, jay]
+         df0.dkmat[ii.TF, jay] / oneminusf0[ii.TF, jay]
 
           dl.dk[ysim == 0] <- 0
 
@@ -1595,16 +2694,17 @@ zanegbinomial.control <-
         }  # end of for loop
 
         run.varcov <- c(run.varcov / .nsimEIM )
-        ned2l.dk2 <- if (intercept.only) mean(run.varcov) else
-                     run.varcov
+        ned2l.dk2 <- if (intercept.only)
+                       mean(run.varcov) else run.varcov
 
-  wz[ii.TF, M1*jay] <- ned2l.dk2  # * (dsize.deta[ii.TF, jay])^2
+  wz[ii.TF, M1*jay] <- ned2l.dk2  # * 
       }
     }  # jay
 
 
 
-    wz[, M1*(1:NOS)    ] <- wz[, M1*(1:NOS)    ] * dsize.deta^2
+    wz[, M1*(1:NOS)    ] <- wz[, M1*(1:NOS)    ] *
+        dsize.deta^2
 
 
 
@@ -1619,19 +2719,21 @@ zanegbinomial.control <-
 
 
     wz
-  }), list( .lpobs0 = lpobs0,
-            .epobs0 = epobs0,
-            .cutoff.prob = cutoff.prob, .eps.trig = eps.trig,
-            .max.support = max.support,
-            .max.chunk.MB = max.chunk.MB,
-            .nsimEIM = nsimEIM ))))
+  }),
+  list( .lpobs0 = lpobs0,
+        .epobs0 = epobs0, .eps.trig = eps.trig,
+        .cutoff.prob = cutoff.prob,
+        .max.support = max.support,
+        .max.chunk.MB = max.chunk.MB,
+        .nsimEIM = nsimEIM ))))
 }  # zanegbinomial()
 
 
 
 
 
-zanegbinomialff.control <- function(save.weights = TRUE, ...) {
+zanegbinomialff.control <-
+    function(save.weights = TRUE, ...) {
   list(save.weights = save.weights)
 }
 
@@ -1640,8 +2742,10 @@ zanegbinomialff.control <- function(save.weights = TRUE, ...) {
  zanegbinomialff <-
   function(
            lmunb = "loglink",
-           lsize = "loglink", lonempobs0 = "logitlink",
-       type.fitted = c("mean", "munb", "pobs0", "onempobs0"),
+           lsize = "loglink",
+           lonempobs0 = "logitlink",
+           type.fitted = c("mean", "munb",
+                           "pobs0", "onempobs0"),
            isize = NULL, ionempobs0 = NULL,
            zero = c("size", "onempobs0"),
            mds.min = 1e-3,
@@ -1663,7 +2767,7 @@ zanegbinomialff.control <- function(save.weights = TRUE, ...) {
 
 
   if (!is.Numeric(imethod, length.arg = 1,
-                  integer.valued = TRUE, positive = TRUE) ||
+           integer.valued = TRUE, positive = TRUE) ||
       imethod > 2)
     stop("argument 'imethod' must be 1 or 2")
 
@@ -1677,7 +2781,7 @@ zanegbinomialff.control <- function(save.weights = TRUE, ...) {
                   positive = TRUE, integer.valued = TRUE))
     stop("argument 'nsimEIM' must be a positive integer")
   if (nsimEIM <= 30)
-    warning("argument 'nsimEIM' should be greater than 30, say")
+    warning("'nsimEIM' should be greater than 30, say")
 
 
   if (length(ionempobs0) &&
@@ -1686,7 +2790,8 @@ zanegbinomialff.control <- function(save.weights = TRUE, ...) {
     stop("If given, argument 'ionempobs0' must contain ",
          "values in (0,1) only")
 
-  if (length(isize) && !is.Numeric(isize, positive = TRUE))
+  if (length(isize) &&
+      !is.Numeric(isize, positive = TRUE))
     stop("If given, argument 'isize' must contain ",
          "positive values only")
 
@@ -1709,7 +2814,7 @@ zanegbinomialff.control <- function(save.weights = TRUE, ...) {
   lonempobs0 <- attr(eonempobs0, "function.name")
 
 
-  ipobs0.small <- 1/64  # A number easily represented exactly
+  ipobs0.small <- 1/64  # Easily represented exactly
 
   type.fitted <- match.arg(type.fitted,
                            c("mean", "munb",
@@ -1727,8 +2832,8 @@ zanegbinomialff.control <- function(save.weights = TRUE, ...) {
             "Mean:     onempobs0 * munb / (1 - (size / (size + ",
                                                  "munb))^size)"),
   constraints = eval(substitute(expression({
-    constraints <- cm.zero.VGAM(constraints, x = x, .zero ,
-                     M = M, M1 = 3,
+    constraints <- cm.zero.VGAM(constraints, x = x,
+                     .zero , M = M, M1 = 3,
                      predictors.names = predictors.names)
   }), list( .zero = zero ))),
 
@@ -2377,8 +3482,8 @@ zanegbinomialff.control <- function(save.weights = TRUE, ...) {
                            bool = .parallel ,
                            constraints = constraints)
 
-    constraints <- cm.zero.VGAM(constraints, x = x, .zero ,
-                     M = M, M1 = 2,
+    constraints <- cm.zero.VGAM(constraints,
+                     x = x, .zero , M = M, M1 = 2,
                      predictors.names = predictors.names)
   }), list( .parallel = parallel, .zero = zero ))),
 
@@ -2394,8 +3499,7 @@ zanegbinomialff.control <- function(save.weights = TRUE, ...) {
          zero = .zero )
   }, list( .zero = zero,
            .type.fitted = type.fitted,
-           .parallel = parallel
-         ))),
+           .parallel = parallel ))),
 
 
   rqresslot = eval(substitute(
@@ -2815,8 +3919,8 @@ zanegbinomialff.control <- function(save.weights = TRUE, ...) {
             namesof("onempstr0", lonempstr0, eonempstr0), "\n",
             "Mean:     onempstr0 * lambda"),
   constraints = eval(substitute(expression({
-    constraints <- cm.zero.VGAM(constraints, x = x, .zero ,
-                     M = M, M1 = 2,
+    constraints <- cm.zero.VGAM(constraints, x = x,
+                     .zero , M = M, M1 = 2,
                      predictors.names = predictors.names)
   }), list( .zero = zero ))),
 
@@ -3259,8 +4363,8 @@ zanegbinomialff.control <- function(save.weights = TRUE, ...) {
             namesof("prob" , lprob , earg = eprob ), "\n",
             "Mean:     (1 - pstr0) * prob"),
   constraints = eval(substitute(expression({
-    constraints <- cm.zero.VGAM(constraints, x = x, .zero ,
-                     M = M, M1 = 2,
+    constraints <- cm.zero.VGAM(constraints, x = x,
+                     .zero , M = M, M1 = 2,
                      predictors.names = predictors.names)
   }), list( .zero = zero ))),
 
@@ -3577,8 +4681,8 @@ zanegbinomialff.control <- function(save.weights = TRUE, ...) {
             namesof("onempstr0", lonempstr0, eonempstr0), "\n",
             "Mean:     onempstr0 * prob"),
   constraints = eval(substitute(expression({
-    constraints <- cm.zero.VGAM(constraints, x = x, .zero ,
-                     M = M, M1 = 2,
+    constraints <- cm.zero.VGAM(constraints, x = x,
+                     .zero , M = M, M1 = 2,
                      predictors.names = predictors.names)
   }), list( .zero = zero ))),
 
@@ -3855,19 +4959,20 @@ zanegbinomialff.control <- function(save.weights = TRUE, ...) {
 
 
 
-dzibinom <- function(x, size, prob, pstr0 = 0, log = FALSE) {
+dzibinom <-
+    function(x, size, prob, pstr0 = 0, log = FALSE) {
   if (!isFALSE(log.arg <- log) && !isTRUE(log))
     stop("bad input for argument 'log'")
   rm(log)
 
-  LLL <- max(length(x), length(size),
+  L <- max(length(x), length(size),
              length(prob), length(pstr0))
-  if (length(x)     < LLL) x     <- rep_len(x,     LLL)
-  if (length(size)  < LLL) size  <- rep_len(size,  LLL)
-  if (length(prob)  < LLL) prob  <- rep_len(prob,  LLL)
-  if (length(pstr0) < LLL) pstr0 <- rep_len(pstr0, LLL)
+  if (length(x)     < L) x     <- rep_len(x,     L)
+  if (length(size)  < L) size  <- rep_len(size,  L)
+  if (length(prob)  < L) prob  <- rep_len(prob,  L)
+  if (length(pstr0) < L) pstr0 <- rep_len(pstr0, L)
 
-  ans <- dbinom(x = x, size = size, prob = prob, log = TRUE)
+  ans <- dbinom(x, size = size, prob = prob, log = TRUE)
 
 
   ans <- if (log.arg) {
@@ -4100,7 +5205,8 @@ rzinegbin <-
 
 
 
-zinegbinomial.control <- function(save.weights = TRUE, ...) {
+zinegbinomial.control <-
+    function(save.weights = TRUE, ...) {
   list(save.weights = save.weights)
 }
 
@@ -4113,7 +5219,7 @@ zinegbinomial.control <- function(save.weights = TRUE, ...) {
                     "pstr0", "onempstr0"),
     mds.min = 1e-3,
     nsimEIM = 500,
-    cutoff.prob = 0.999,  # higher is better for large 'size'
+    cutoff.prob = 0.999,  # higher better 4 large 'size'
     eps.trig = 1e-7,
     max.support = 4000,  # 20160127; I have changed this
     max.chunk.MB = 30,  # max.memory = Inf is allowed
@@ -4188,8 +5294,8 @@ zinegbinomial.control <- function(save.weights = TRUE, ...) {
             namesof("size",  lsize,  esize,  tag = FALSE), "\n",
             "Mean:     (1 - pstr0) * munb"),
   constraints = eval(substitute(expression({
-    constraints <- cm.zero.VGAM(constraints, x = x, .zero ,
-                     M = M, M1 = 3,
+    constraints <- cm.zero.VGAM(constraints, x = x,
+                     .zero , M = M, M1 = 3,
                      predictors.names = predictors.names)
   }), list( .zero = zero ))),
 
@@ -4914,8 +6020,8 @@ zinegbinomialff.control <-
                     tag = FALSE), "\n",
             "Mean:     (1 - pstr0) * munb"),
   constraints = eval(substitute(expression({
-    constraints <- cm.zero.VGAM(constraints, x = x, .zero ,
-                     M = M, M1 = 3,
+    constraints <- cm.zero.VGAM(constraints, x = x,
+                     .zero , M = M, M1 = 3,
                      predictors.names = predictors.names)
   }), list( .zero = zero ))),
 
@@ -5704,17 +6810,17 @@ rzigeom <- function(n, prob, pstr0 = 0) {
 
   new("vglmff",
   blurb = c("Zero-inflated geometric distribution,\n",
-            "P[Y = 0] = pstr0 + (1 - pstr0) * prob,\n",
-            "P[Y = y] = (1 - pstr0) * prob * (1 - prob)^y, ",
-            "y = 1, 2, ...\n\n",
+            "P[Y=0] = pstr0 + (1 - pstr0) * prob,\n",
+            "P[Y=y] = (1-pstr0) * prob * (1 - prob)^y,",
+            " y = 1, 2, ...\n\n",
             "Link:     ",
-            namesof("pstr0",  lpstr0,  earg = epstr0), ", ",
-            namesof("prob",   lprob,   earg = eprob ), "\n",
+            namesof("pstr0",  lpstr0,  epstr0), ", ",
+            namesof("prob",   lprob,   eprob ), "\n",
             "Mean:     (1 - pstr0) * (1 - prob) / prob"),
   constraints = eval(substitute(expression({
 
-    constraints <- cm.zero.VGAM(constraints, x = x, .zero ,
-                     M = M, M1 = 2,
+    constraints <- cm.zero.VGAM(constraints, x = x,
+                     .zero , M = M, M1 = 2,
                      predictors.names = predictors.names)
   }), list( .zero = zero ))),
 
@@ -6062,8 +7168,8 @@ rzigeom <- function(n, prob, pstr0 = 0) {
             "Mean:     onempstr0 * (1 - prob) / prob"),
   constraints = eval(substitute(expression({
 
-      constraints <- cm.zero.VGAM(constraints, x = x, .zero ,
-                     M = M, M1 = 2,
+      constraints <- cm.zero.VGAM(constraints, x = x,
+                     .zero , M = M, M1 = 2,
                      predictors.names = predictors.names)
   }), list( .zero = zero ))),
 
@@ -6267,7 +7373,7 @@ rzigeom <- function(n, prob, pstr0 = 0) {
                            earg = .eprob  )
     onempstr0 <- eta2theta(eta[, c(FALSE, TRUE)], .lonempstr0 ,
                            earg = .eonempstr0 )
-    okay1 <- all(is.finite(onempobs0)) && all(0 < onempobs0) &&
+    okay1 <- all(is.finite(onempstr0)) && all(0 < onempstr0) &&
              all(is.finite(prob     )) && all(0 < prob & prob < 1)
     prob0 <- prob
     deflat.limit <- -prob0 / (1 - prob0)
@@ -6626,9 +7732,9 @@ rzabinom <- function(n, size, prob, pobs0 = 0) {
         namesof("prob" ,   lprob,  earg = eprob),  "\n",
         "Mean:     (1 - pobs0) * prob / (1 - (1 - prob)^size)"),
   constraints = eval(substitute(expression({
-      constraints <- cm.zero.VGAM(constraints, x = x, .zero ,
-                       M = M, M1 = 2,
-                       predictors.names = predictors.names)
+    constraints <- cm.zero.VGAM(constraints, x = x,
+                     .zero , M = M, M1 = 2,
+                     predictors.names = predictors.names)
   }), list( .zero = zero ))),
 
   infos = eval(substitute(function(...) {
@@ -6917,7 +8023,7 @@ rzabinom <- function(n, size, prob, pobs0 = 0) {
 
 
   type.fitted <- match.arg(type.fitted,
-                   c("mean", "prob", "pobs0", "onempobs0"))[1]
+          c("mean", "prob", "pobs0", "onempobs0"))[1]
 
   if (length(iprob))
     if (!is.Numeric(iprob, positive = TRUE) ||
@@ -6928,10 +8034,8 @@ rzabinom <- function(n, size, prob, pobs0 = 0) {
         ionempobs0 >= 1)
       stop("argument 'ionempobs0' is out of range")
 
-
-
   if (!is.Numeric(imethod, length.arg = 1,
-                  integer.valued = TRUE, positive = TRUE) ||
+      integer.valued = TRUE, positive = TRUE) ||
       imethod > 3)
     stop("argument 'imethod' must be 1 or 2 or 3")
 
@@ -6940,16 +8044,16 @@ rzabinom <- function(n, size, prob, pobs0 = 0) {
   blurb = c("Zero-altered binomial distribution ",
             "(Bernoulli and positive-binomial ",
             "conditional model)\n\n",
-        "P[Y = 0] = 1 - onempobs0,\n",
-        "P[Y = y] = onempobs0 * dposbinom(x = y, size, prob), ",
-            "y = 1, 2, ..., size,\n\n",
+        "P[Y=0] = 1 - onempobs0,\n",
+        "P[Y=y] = onempobs0 * dposbinom(y, size, prob),",
+            " y = 1, 2, ..., size,\n\n",
             "Link:     ",
-        namesof("prob"     , lprob     , eprob     ), ", ",
-        namesof("onempobs0", lonempobs0, eonempobs0), "\n",
-        "Mean:     onempobs0 * prob / (1 - (1 - prob)^size)"),
+  namesof("prob"     , lprob     , eprob     ), ", ",
+  namesof("onempobs0", lonempobs0, eonempobs0), "\n",
+  "Mean:     onempobs0 * prob / (1 - (1 - prob)^size)"),
   constraints = eval(substitute(expression({
-    constraints <- cm.zero.VGAM(constraints, x = x, .zero ,
-                     M = M, M1 = 2,
+    constraints <- cm.zero.VGAM(constraints, x = x,
+                     .zero , M = M, M1 = 2,
                      predictors.names = predictors.names)
   }), list( .zero = zero ))),
 
@@ -7227,12 +8331,36 @@ rzabinom <- function(n, size, prob, pobs0 = 0) {
 
 
 
+ zfgeometric <-
+  function(H1trick = TRUE, ...)
+    zageometric(H1trick = H1trick,
+                parallel = TRUE,
+                zero = NULL,
+                ...)
+
+  if (FALSE)
+  zfgeometricff <-
+  function(H1trick = TRUE, ...)
+    zageometricff(H1trick = H1trick,
+                  parallel = TRUE,
+                  zero = NULL,
+                  ...)
+
+
+
+
  zageometric <-
-    function(lpobs0 = "logitlink", lprob = "logitlink",
-      type.fitted = c("mean", "prob", "pobs0", "onempobs0"),
-             imethod = 1,
-             ipobs0 = NULL, iprob = NULL,
-             zero = NULL) {
+  function(lpobs0 = "logitlink", lprob = "logitlink",
+  type.fitted = c("mean", "prob", "pobs0", "onempobs0"),
+           parallel = FALSE, H1trick = FALSE,
+           imethod = 1,
+           ipobs0 = NULL, iprob = NULL,
+           zero = NULL) {
+
+
+  if (!isFALSE(H1trick) && !isTRUE(H1trick))
+    stop("bad input for argument 'H1trick'")
+
 
 
 
@@ -7249,11 +8377,11 @@ rzabinom <- function(n, size, prob, pobs0 = 0) {
   lprob <- attr(eprob, "function.name")
 
   type.fitted <- match.arg(type.fitted,
-                 c("mean", "prob", "pobs0", "onempobs0"))[1]
+    c("mean", "prob", "pobs0", "onempobs0"))[1]
 
 
   if (!is.Numeric(imethod, length.arg = 1,
-                  integer.valued = TRUE, positive = TRUE) ||
+     integer.valued = TRUE, positive = TRUE) ||
      imethod > 3)
     stop("argument 'imethod' must be 1 or 2 or 3")
   if (length(iprob))
@@ -7265,34 +8393,63 @@ rzabinom <- function(n, size, prob, pobs0 = 0) {
        max(ipobs0) >= 1)
       stop("argument 'ipobs0' out of range")
 
+  if (lpobs0 != lprob)
+    warning("the model is not 0-congruent")
+  yflated <- if (lpobs0 == lprob && isTRUE(parallel) &&
+    H1trick && is.zero(zero)) 0 else NULL
+
 
   new("vglmff",
   blurb = c("Zero-altered geometric ",
-            "(Bernoulli and positive-geometric conditional ",
-            "model)\n\n",
-            "Links:    ",
-            namesof("pobs0", lpobs0, epobs0, tag = FALSE), ", ",
-            namesof("prob" , lprob , eprob , tag = FALSE), "\n",
+    "(Bernoulli and positive-geometric conditional ",
+    "model)\n\n",
+    "Links:    ",
+    namesof("pobs0", lpobs0, epobs0, tag = FALSE), ", ",
+    namesof("prob" , lprob , eprob , tag = FALSE), "\n",
             "Mean:     (1 - pobs0) / prob"),
 
   constraints = eval(substitute(expression({
 
-    constraints <- cm.zero.VGAM(constraints, x = x, .zero ,
-                     M = M, M1 = 2,
+
+
+    parmat <- kronecker(diag(M / 2), rbind(1, 1))
+    constraints <- cm.VGAM(parmat, x = x,
+                           apply.int = TRUE,
+                           bool = .parallel ,
+                           constraints = constraints)
+
+
+    if ( .H1trick ) {
+      if (!any(names(constraints) == "(Intercept)"))
+        stop("the intercept term is missing")
+      constraints[["(Intercept)"]] <-
+        kronecker(diag(M/2), matrix( c(1, 0, 1, 1), 2))
+    }
+
+
+
+    constraints <- cm.zero.VGAM(constraints, x = x,
+                     .zero , M = M, M1 = 2,
                      predictors.names = predictors.names)
-  }), list( .zero = zero ))),
+  }),
+  list( .parallel = parallel, .H1trick = H1trick,
+        .zero = zero ))),
 
   infos = eval(substitute(function(...) {
     list(M1 = 2,
          Q1 = 1,
          expected = TRUE,
+         yflated = .yflated ,
+         H1trick = .H1trick ,
          multipleResponses = FALSE,
+         parallel = .parallel ,
          parameters.names = c("pobs0", "prob"),
          type.fitted  = .type.fitted ,
          zero = .zero )
-  }, list( .zero = zero,
-           .type.fitted = type.fitted
-         ))),
+  },
+  list( .zero = zero, .type.fitted = type.fitted,
+        .yflated = yflated,
+        .parallel = parallel, .H1trick = H1trick))),
 
   initialize = eval(substitute(expression({
     M1 <- 2
@@ -7313,7 +8470,7 @@ rzabinom <- function(n, size, prob, pobs0 = 0) {
 
 
     extra$y0 <- y0 <- ifelse(y == 0, 1, 0)
-    extra$NOS <- NOS <- ncoly <- ncol(y)  # Number of species
+    extra$NOS <- NOS <- ncoly <- ncol(y)
     extra$skip.these <- skip.these <-
                         matrix(as.logical(y0), n, NOS)
 
@@ -7324,9 +8481,9 @@ rzabinom <- function(n, size, prob, pobs0 = 0) {
     mynames1 <- param.names("pobs0", ncoly, skip1 = TRUE)
     mynames2 <- param.names("prob",  ncoly, skip1 = TRUE)
     predictors.names <-
-        c(namesof(mynames1, .lpobs0 , .epobs0 , tag = FALSE),
-          namesof(mynames2, .lprob  , .eprob  , tag = FALSE))[
-          interleave.VGAM(M1*NOS, M1 = M1)]
+    c(namesof(mynames1, .lpobs0 , .epobs0 , tag = FALSE),
+      namesof(mynames2, .lprob  , .eprob  , tag = FALSE))[
+         interleave.VGAM(M1*NOS, M1 = M1)]
 
     if (!length(etastart)) {
 
@@ -7354,10 +8511,11 @@ rzabinom <- function(n, size, prob, pobs0 = 0) {
 
 
 
-      etastart <- cbind(theta2eta(phi0.init, .lpobs0 , .epobs0 ),
-                        theta2eta(prob.init, .lprob , .eprob ))
-      etastart <- etastart[, interleave.VGAM(ncol(etastart),
-                                             M1 = M1)]
+      etastart <-
+        cbind(theta2eta(phi0.init, .lpobs0 , .epobs0 ),
+              theta2eta(prob.init, .lprob , .eprob ))
+        etastart <- etastart[, interleave.VGAM(ncol(
+                    etastart), M1 = M1)]
     }
   }), list( .lpobs0 = lpobs0, .lprob = lprob,
             .epobs0 = epobs0, .eprob = eprob,
@@ -7367,13 +8525,13 @@ rzabinom <- function(n, size, prob, pobs0 = 0) {
   linkinv = eval(substitute(function(eta, extra = NULL) {
     type.fitted <- if (length(extra$type.fitted))
                      extra$type.fitted else {
-                     warning("cannot find 'type.fitted'. ",
-                             "Returning the 'mean'.")
+                warning("cannot find 'type.fitted'. ",
+                        "Returning the 'mean'.")
                      "mean"
                    }
 
     type.fitted <- match.arg(type.fitted,
-                   c("mean", "prob", "pobs0", "onempobs0"))[1]
+      c("mean", "prob", "pobs0", "onempobs0"))[1]
     M1 <- 2
     NOS <- ncol(eta) / M1
 
@@ -7388,20 +8546,23 @@ rzabinom <- function(n, size, prob, pobs0 = 0) {
                   "prob"      = prob,
                   "pobs0"     =      phi0,  # P(Y=0)
                   "onempobs0" =  1 - phi0)  # P(Y>0)
-    label.cols.y(ans, colnames.y = extra$colnames.y, NOS = NOS)
+    label.cols.y(ans, colnames.y = extra$colnames.y,
+                 NOS = NOS)
   }, list( .lpobs0 = lpobs0, .lprob = lprob,
            .epobs0 = epobs0, .eprob = eprob ))),
   last = eval(substitute(expression({
     temp.names <- c(rep_len( .lpobs0 , NOS),
                     rep_len( .lprob  , NOS))
-    temp.names <- temp.names[interleave.VGAM(M1*NOS, M1 = M1)]
+    temp.names <- temp.names[interleave.VGAM(M1*NOS,
+                                             M1 = M1)]
     misc$link  <- temp.names
 
     misc$earg <- vector("list", M1 * NOS)
 
     names(misc$link) <-
     names(misc$earg) <-
-        c(mynames1, mynames2)[interleave.VGAM(M1*NOS, M1 = M1)]
+      c(mynames1, mynames2)[interleave.VGAM(M1*NOS,
+                                            M1 = M1)]
 
     for (ii in 1:NOS) {
       misc$earg[[M1*ii-1]] <- .epobs0
@@ -7423,11 +8584,11 @@ rzabinom <- function(n, size, prob, pobs0 = 0) {
              extra = NULL,
              summation = TRUE) {
     NOS <- extra$NOS
-    M1 <- 2
+    M1 <- 2; F <- FALSE
 
-    phi0 <- cbind(eta2theta(eta[, M1*(1:NOS)-1, drop = FALSE],
+    phi0 <- cbind(eta2theta(eta[, M1*(1:NOS)-1, drop = F],
                             .lpobs0 , earg = .epobs0 ))
-    prob <- cbind(eta2theta(eta[, M1*(1:NOS)-0, drop = FALSE],
+    prob <- cbind(eta2theta(eta[, M1*(1:NOS)-0, drop = F],
                             .lprob  , earg = .eprob  ))
 
     if (residuals) {
@@ -7457,23 +8618,28 @@ rzabinom <- function(n, size, prob, pobs0 = 0) {
     if (any(pwts != 1))
       warning("ignoring prior weights")
     eta <- predict(object)
-    phi0 <- cbind(eta2theta(eta[, c(TRUE, FALSE), drop = FALSE],
+    T <- TRUE; F <- FALSE
+    phi0 <- cbind(eta2theta(eta[, c(T, F), drop = F],
                             .lpobs0 , earg = .epobs0 ))
-    prob <- cbind(eta2theta(eta[, c(FALSE, TRUE), drop = FALSE],
+    prob <- cbind(eta2theta(eta[, c(F, T), drop = F],
                             .lprob  , earg = .eprob  ))
     rzageom(nsim * length(prob), prob = prob, pobs0 = phi0)
-  }, list( .lpobs0 = lpobs0, .lprob = lprob,
-           .epobs0 = epobs0, .eprob = eprob ))),
+  },
+  list( .lpobs0 = lpobs0, .lprob = lprob,
+        .epobs0 = epobs0, .eprob = eprob ))),
   validparams = eval(substitute(function(eta, y, extra = NULL) {
-    phi0 <- eta2theta(eta[, c(TRUE, FALSE), drop = FALSE],
+    T <- TRUE; F <- FALSE
+    phi0 <- eta2theta(eta[, c(T, F), drop = FALSE],
                             .lpobs0 , earg = .epobs0 )
-    prob <- eta2theta(eta[, c(FALSE, TRUE), drop = FALSE],
+    prob <- eta2theta(eta[, c(F, T), drop = FALSE],
                             .lprob  , earg = .eprob  )
-    okay1 <- all(is.finite(phi0)) && all(0 < phi0 & phi0 < 1) &&
-             all(is.finite(prob)) && all(0 < prob & prob < 1)
+    okay1 <-
+      all(is.finite(phi0)) && all(0 < phi0 & phi0 < 1) &&
+      all(is.finite(prob)) && all(0 < prob & prob < 1)
     okay1
-  }, list( .lpobs0 = lpobs0, .lprob = lprob,
-           .epobs0 = epobs0, .eprob = eprob ))),
+  },
+  list( .lpobs0 = lpobs0, .lprob = lprob,
+        .epobs0 = epobs0, .eprob = eprob ))),
 
 
 
@@ -7487,10 +8653,11 @@ rzabinom <- function(n, size, prob, pobs0 = 0) {
     NOS <- ncol(eta) / M1  # extra$NOS
     y0 <- extra$y0
     skip <- extra$skip.these
+    T <- TRUE; F <- FALSE
 
-    phi0 <- cbind(eta2theta(eta[, M1*(1:NOS)-1, drop = FALSE],
+    phi0 <- cbind(eta2theta(eta[, M1*(1:NOS)-1, drop = F],
                             .lpobs0 , earg = .epobs0 ))
-    prob <- cbind(eta2theta(eta[, M1*(1:NOS)-0, drop = FALSE],
+    prob <- cbind(eta2theta(eta[, M1*(1:NOS)-0, drop = F],
                             .lprob  , earg = .eprob  ))
 
 
@@ -7502,23 +8669,23 @@ rzabinom <- function(n, size, prob, pobs0 = 0) {
     dl.dphi0[skip[, spp.], spp.] <- 1 / phi0[skip[, spp.], spp.]
     dl.dprob[skip[, spp.], spp.] <- 0
     }
-    dphi0.deta <- dtheta.deta(phi0, .lpobs0 , earg = .epobs0 )
-    dprob.deta <- dtheta.deta(prob, .lprob  , earg = .eprob  )
+    dphi0.deta <- dtheta.deta(phi0, .lpobs0 , .epobs0 )
+    dprob.deta <- dtheta.deta(prob, .lprob  , .eprob  )
 
 
     ans <- c(w) * cbind(dl.dphi0 * dphi0.deta,
                         dl.dprob * dprob.deta)
     ans <- ans[, interleave.VGAM(ncol(ans), M1 = M1)]
     ans
-  }), list( .lpobs0 = lpobs0, .lprob = lprob,
-            .epobs0 = epobs0, .eprob = eprob ))),
+  }),
+  list( .lpobs0 = lpobs0, .lprob = lprob,
+        .epobs0 = epobs0, .eprob = eprob ))),
   weight = eval(substitute(expression({
 
     wz <- matrix(0.0, n, M1*NOS)
 
 
     ned2l.dprob2 <- (1 - phi0) / (prob^2 * (1 - prob))
-
     wz[, NOS+(1:NOS)] <- c(w) * ned2l.dprob2 * dprob.deta^2
 
 
@@ -7544,13 +8711,23 @@ rzabinom <- function(n, size, prob, pobs0 = 0) {
 
 
 
- zageometricff <-
-    function(lprob = "logitlink", lonempobs0 = "logitlink",
-       type.fitted = c("mean", "prob", "pobs0", "onempobs0"),
-             imethod = 1,
-             iprob = NULL, ionempobs0 = NULL,
-             zero = "onempobs0") {
 
+ if (FALSE)
+ zageometricff <-
+  function(lprob = "logitlink",
+           lonempobs0 = "logitlink",
+  type.fitted = c("mean", "prob", "pobs0", "onempobs0"),
+           parallel = FALSE, H1trick = FALSE,
+           imethod = 1,
+           iprob = NULL, ionempobs0 = NULL,
+           zero = "onempobs0") {
+
+      
+
+
+
+  if (!isFALSE(H1trick) && !isTRUE(H1trick))
+    stop("bad input for argument 'H1trick'")
 
   if (is.character(lprob))
     lprob <- substitute(y9, list(y9 = lprob))
@@ -7565,11 +8742,11 @@ rzabinom <- function(n, size, prob, pobs0 = 0) {
   lonempobs0 <- attr(eonempobs0, "function.name")
 
   type.fitted <- match.arg(type.fitted,
-                   c("mean", "prob", "pobs0", "onempobs0"))[1]
+    c("mean", "prob", "pobs0", "onempobs0"))[1]
 
 
   if (!is.Numeric(imethod, length.arg = 1,
-                  integer.valued = TRUE, positive = TRUE) ||
+      integer.valued = TRUE, positive = TRUE) ||
      imethod > 3)
     stop("argument 'imethod' must be 1 or 2 or 3")
 
@@ -7597,22 +8774,38 @@ rzabinom <- function(n, size, prob, pobs0 = 0) {
 
   constraints = eval(substitute(expression({
 
-    constraints <- cm.zero.VGAM(constraints, x = x, .zero ,
-                     M = M, M1 = 2,
+
+  warning("H1 is wrong here")
+
+    if ( .H1trick ) {
+      if (!any(names(constraints) == "(Intercept)"))
+        stop("the intercept term is missing")
+      constraints[["(Intercept)"]] <-
+        kronecker(diag(M/2), matrix(-c(0, 1, 1, 1), 2))
+    }
+
+
+
+    constraints <- cm.zero.VGAM(constraints, x = x,
+                     .zero , M = M, M1 = 2,
                      predictors.names = predictors.names)
-  }), list( .zero = zero ))),
+  }),
+  list( .parallel = parallel, .H1trick = H1trick,
+        .zero = zero ))),
 
   infos = eval(substitute(function(...) {
     list(M1 = 2,
          Q1 = 1,
          expected = TRUE,
+         H1trick = .H1trick ,
          multipleResponses = TRUE,
+         parallel = .parallel ,
          parameters.names = c("prob", "onempobs0"),
          type.fitted  = .type.fitted ,
          zero = .zero )
-  }, list( .zero = zero,
-           .type.fitted = type.fitted
-         ))),
+  },
+  list( .zero = zero, .type.fitted = type.fitted,
+        .parallel = parallel, .H1trick = H1trick ))),
 
   initialize = eval(substitute(expression({
     M1 <- 2
@@ -7633,7 +8826,7 @@ rzabinom <- function(n, size, prob, pobs0 = 0) {
 
 
     extra$y0 <- y0 <- ifelse(y == 0, 1, 0)
-    extra$NOS <- NOS <- ncoly <- ncol(y)  # Number of species
+    extra$NOS <- NOS <- ncoly <- ncol(y)
     extra$skip.these <-
           skip.these <- matrix(as.logical(y0), n, NOS)
 
@@ -7641,12 +8834,12 @@ rzabinom <- function(n, size, prob, pobs0 = 0) {
     extra$colnames.y  <- colnames(y)
 
 
-    mynames1 <- param.names("prob",       ncoly, skip1 = TRUE)
-    mynames2 <- param.names("onempobs0",  ncoly, skip1 = TRUE)
+    mynames1 <- param.names("prob",      ncoly, skip1 = TRUE)
+    mynames2 <- param.names("onempobs0", ncoly, skip1 = TRUE)
     predictors.names <-
-        c(namesof(mynames1, .lprob      , earg = .eprob      ,
+        c(namesof(mynames1, .lprob      , .eprob      ,
                   tag = FALSE),
-          namesof(mynames2, .lonempobs0 , earg = .eonempobs0 ,
+          namesof(mynames2, .lonempobs0 , .eonempobs0 ,
                   tag = FALSE))[
           interleave.VGAM(M1*NOS, M1 = M1)]
 
@@ -7667,47 +8860,48 @@ rzabinom <- function(n, size, prob, pobs0 = 0) {
           (1 - phi0.init) / (1 +
           matrix(colSums(y * w) / colSums(w) + 1/16,
                  n, ncoly, byrow = TRUE)) else
-          (1 - phi0.init) / (1 +
-   matrix(apply(y, 2, median), n, ncoly, byrow = TRUE) + 1/16)
+          (1 - phi0.init) / (1 + 1 / 16 +
+   matrix(apply(y, 2, median), n, ncoly, byrow = TRUE))
 
 
-      if (length( .iprob ))
-        prob.init <- matrix( .iprob , n, ncoly, byrow = TRUE)
+   if (length( .iprob ))
+   prob.init <- matrix( .iprob , n, ncoly, byrow = TRUE)
 
 
 
-      etastart <-
-      cbind(theta2eta(    prob.init, .lprob      , .eprob      ),
-            theta2eta(1 - phi0.init, .lonempobs0 , .eonempobs0 ))
+    etastart <-
+cbind(theta2eta(  prob.init, .lprob      , .eprob      ),
+      theta2eta(1-phi0.init, .lonempobs0 , .eonempobs0 ))
 
-      etastart <- etastart[, interleave.VGAM(ncol(etastart),
-                                             M1 = M1)]
+    etastart <- etastart[, interleave.VGAM(ncol(
+    etastart), M1 = M1)]
     }
-  }), list( .lonempobs0 = lonempobs0, .lprob = lprob,
-            .eonempobs0 = eonempobs0, .eprob = eprob,
-            .ionempobs0 = ionempobs0, .iprob = iprob,
-            .imethod = imethod,
-            .type.fitted = type.fitted ))),
+  }),
+  list( .lonempobs0 = lonempobs0, .lprob = lprob,
+        .eonempobs0 = eonempobs0, .eprob = eprob,
+        .ionempobs0 = ionempobs0, .iprob = iprob,
+        .imethod = imethod,
+        .type.fitted = type.fitted ))),
   linkinv = eval(substitute(function(eta, extra = NULL) {
       type.fitted <- if (length(extra$type.fitted))
                          extra$type.fitted else {
-                     warning("cannot find 'type.fitted'. ",
-                             "Returning the 'mean'.")
+             warning("cannot find 'type.fitted'. ",
+                     "Returning the 'mean'.")
                      "mean"
                    }
 
     type.fitted <- match.arg(type.fitted,
-                     c("mean", "prob", "pobs0", "onempobs0"))[1]
+      c("mean", "prob", "pobs0", "onempobs0"))[1]
 
     M1 <- 2
     NOS <- ncol(eta) / M1
 
       prob      <-
-          cbind(eta2theta(eta[, M1*(1:NOS)-1, drop = FALSE],
-                          .lprob  , earg = .eprob ))
+      cbind(eta2theta(eta[, M1*(1:NOS)-1, drop = FALSE],
+                      .lprob  , earg = .eprob ))
       onempobs0 <-
-          cbind(eta2theta(eta[, M1*(1:NOS)-0, drop = FALSE],
-                          .lonempobs0 , earg = .eonempobs0 ))
+      cbind(eta2theta(eta[, M1*(1:NOS)-0, drop = FALSE],
+                      .lonempobs0 , earg = .eonempobs0 ))
 
 
     ans <- switch(type.fitted,
@@ -7715,20 +8909,23 @@ rzabinom <- function(n, size, prob, pobs0 = 0) {
                   "prob"      =  prob,
                   "pobs0"     =  1 - onempobs0,  # P(Y=0)
                   "onempobs0" =      onempobs0)  # P(Y>0)
-    label.cols.y(ans, colnames.y = extra$colnames.y, NOS = NOS)
+    label.cols.y(ans, colnames.y = extra$colnames.y,
+                 NOS = NOS)
   }, list( .lonempobs0 = lonempobs0, .lprob = lprob,
            .eonempobs0 = eonempobs0, .eprob = eprob ))),
   last = eval(substitute(expression({
     temp.names <- c(rep_len( .lprob      , NOS),
                     rep_len( .lonempobs0 , NOS))
-    temp.names <- temp.names[interleave.VGAM(M1*NOS, M1 = M1)]
+    temp.names <- temp.names[interleave.VGAM(M1*NOS,
+                                             M1 = M1)]
     misc$link  <- temp.names
 
     misc$earg <- vector("list", M1 * NOS)
 
     names(misc$link) <-
     names(misc$earg) <-
-        c(mynames1, mynames2)[interleave.VGAM(M1*NOS, M1 = M1)]
+      c(mynames1, mynames2)[interleave.VGAM(M1*NOS,
+                                            M1 = M1)]
 
     for (ii in 1:NOS) {
       misc$earg[[M1*ii-1]] <- .eprob
@@ -7753,17 +8950,17 @@ rzabinom <- function(n, size, prob, pobs0 = 0) {
     M1 <- 2
 
     prob      <-
-        cbind(eta2theta(eta[, M1*(1:NOS)-1, drop = FALSE],
-                        .lprob      , earg = .eprob      ))
+      cbind(eta2theta(eta[, M1*(1:NOS)-1, drop = FALSE],
+                      .lprob      , earg = .eprob      ))
     onempobs0 <-
-        cbind(eta2theta(eta[, M1*(1:NOS)-0, drop = FALSE],
-                        .lonempobs0 , earg = .eonempobs0 ))
+      cbind(eta2theta(eta[, M1*(1:NOS)-0, drop = FALSE],
+            .lonempobs0 , earg = .eonempobs0 ))
 
     if (residuals) {
       stop("loglikelihood residuals not implemented yet")
     } else {
       ll.elts <-
-        c(w) * dzageom(y, pobs0 = 1 - onempobs0, prob = prob,
+        c(w) * dzageom(y, pobs0 = 1 - onempobs0, prob,
                        log = TRUE)
       if (summation) {
         sum(ll.elts)
@@ -7771,8 +8968,9 @@ rzabinom <- function(n, size, prob, pobs0 = 0) {
         ll.elts
       }
     }
-  }, list( .lonempobs0 = lonempobs0, .lprob = lprob,
-           .eonempobs0 = eonempobs0, .eprob = eprob ))),
+  },
+  list( .lonempobs0 = lonempobs0, .lprob = lprob,
+        .eonempobs0 = eonempobs0, .eprob = eprob ))),
   vfamily = c("zageometricff"),
 
 
@@ -7787,11 +8985,11 @@ rzabinom <- function(n, size, prob, pobs0 = 0) {
       warning("ignoring prior weights")
     eta <- predict(object)
     onempobs0 <-
-          cbind(eta2theta(eta[, c(FALSE, TRUE), drop = FALSE],
-                          .lonempobs0 , earg = .eonempobs0 ))
+    cbind(eta2theta(eta[, c(FALSE, TRUE), drop = FALSE],
+                    .lonempobs0 , earg = .eonempobs0 ))
     prob      <-
-          cbind(eta2theta(eta[, c(TRUE, FALSE), drop = FALSE],
-                          .lprob      , earg = .eprob      ))
+    cbind(eta2theta(eta[, c(TRUE, FALSE), drop = FALSE],
+                    .lprob      , earg = .eprob      ))
     rzageom(nsim * length(prob),
             pobs0 = 1 - onempobs0, prob = prob)
   }, list( .lonempobs0 = lonempobs0, .lprob = lprob,
@@ -7824,11 +9022,11 @@ rzabinom <- function(n, size, prob, pobs0 = 0) {
     skip <- extra$skip.these
 
     prob      <-
-        cbind(eta2theta(eta[, M1*(1:NOS)-1, drop = FALSE],
-                        .lprob      , earg = .eprob      ))
+      cbind(eta2theta(eta[, M1*(1:NOS)-1, drop = FALSE],
+                      .lprob      , earg = .eprob      ))
     onempobs0 <-
-        cbind(eta2theta(eta[, M1*(1:NOS)-0, drop = FALSE],
-                        .lonempobs0 , earg = .eonempobs0 ))
+      cbind(eta2theta(eta[, M1*(1:NOS)-0, drop = FALSE],
+                      .lonempobs0 , earg = .eonempobs0 ))
     pobs0 <- 1 - onempobs0
 
 
@@ -7844,22 +9042,22 @@ rzabinom <- function(n, size, prob, pobs0 = 0) {
     dprob.deta      <- dtheta.deta(prob,
                                    .lprob  , .eprob  )
     donempobs0.deta <- dtheta.deta(onempobs0,
-                                   .lonempobs0 , .eonempobs0 )
+                             .lonempobs0 , .eonempobs0 )
 
 
     ans <- c(w) * cbind(dl.dprob      * dprob.deta,
                         dl.donempobs0 * donempobs0.deta)
     ans <- ans[, interleave.VGAM(ncol(ans), M1 = M1)]
     ans
-  }), list( .lonempobs0 = lonempobs0, .lprob = lprob,
-            .eonempobs0 = eonempobs0, .eprob = eprob ))),
+  }),
+  list( .lonempobs0 = lonempobs0, .lprob = lprob,
+        .eonempobs0 = eonempobs0, .eprob = eprob ))),
   weight = eval(substitute(expression({
 
     wz <- matrix(0.0, n, M1*NOS)
 
 
     ned2l.dprob2 <- (1 - pobs0) / (prob^2 * (1 - prob))
-
     wz[, (1:NOS)] <- c(w) * ned2l.dprob2 * dprob.deta^2
 
 

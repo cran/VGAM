@@ -8,13 +8,15 @@
 \alias{is.deflated}
 \alias{is.truncated}
 \title{
-Altered, Inflated, Truncated and Deflated Values in GAITD Regression
+Altered, Inflated, Truncated and Deflated Values
+in GAITD Regression
 
 }
 \description{
-  Return the altered, inflated, truncated and deflated values
-  in a GAITD regression object,
-  else test whether the model is altered, inflated, truncated or deflated.
+  Return the altered, inflated, truncated and
+  deflated values in a GAITD regression object,
+  else test whether the model is altered,
+  inflated, truncated or deflated.
 
 
   
@@ -32,21 +34,23 @@ is.truncated(object, \dots)
 \arguments{
   \item{object}{
     an object of class \code{"vglm"}.
-    Currently only a GAITD regression object returns
-    valid results of these functions.
+    Currently only a GAITD regression object
+    returns valid results of these functions.
 
 
   }
   \item{\dots}{
-    any additional arguments, to future-proof this function.
+    any additional arguments, to future-proof
+    this function.
 
 
   }
 }
 \value{
-  Returns one type of `special' sets associated with GAITD regression.
-  This is a vector, else a list for truncation.
-  All three sets are returned by \code{\link{specialsvglm}}.
+  Returns one type of `special' sets associated
+  with GAITD regression.  This is a vector,
+  else a list for truncation.  All three sets
+  are returned by \code{\link{specialsvglm}}.
 
 
 
@@ -54,7 +58,7 @@ is.truncated(object, \dots)
 
 }
 \details{
-  Yee and Ma (2023) propose GAITD regression
+  Yee and Ma (2024) propose GAITD regression
   where values from four (or seven since
   there are parametric and nonparametric
   forms) disjoint sets are referred to as
@@ -66,8 +70,8 @@ is.truncated(object, \dots)
 
 
 
-%  These are values for (generally) altered, inflated and truncated
-%  regression.
+% These are values for (generally) altered,
+% inflated and truncated regression.
 
 
 
@@ -77,10 +81,10 @@ is.truncated(object, \dots)
 %}
 \section{Warning}{
   Some of these functions are subject to change.
-  Only family functions beginning with \code{"gaitd"} will
-  work with these functions, hence
-  \code{\link{zipoisson}} fits will return \code{FALSE} or empty
-  values.
+  Only family functions beginning with
+  \code{"gaitd"} will work with these functions,
+  hence \code{\link{zipoisson}} fits will return
+  \code{FALSE} or empty values.
 
 
 
@@ -102,7 +106,8 @@ is.truncated(object, \dots)
 }
 \references{
 Yee, T. W. and Ma, C. (2024).
-Generally altered, inflated, truncated and deflated regression.
+Generally altered, inflated, truncated and
+deflated regression.
 \emph{Statistical Science}, \bold{39}, 568--588.
 
 

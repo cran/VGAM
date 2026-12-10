@@ -10,14 +10,14 @@
   COPSD
   for one or more parameters in a
   fitted generalized linear model.
-  The object has \code{"\link{glm}"}.
+  The object has class \code{"\link{glm}"}.
   The functions comprise an S3 generic and method.
 
 }
 \usage{
 copsd3(object, \dots)
 \S3method{copsd3}{default}(object, \dots)
-\S3method{copsd3}{glm}(object, doffset = 0.1, \dots)
+\S3method{copsd3}{glm}(object, doffset = 1, \dots)
 }
 \arguments{
   \item{object}{a fitted GLM, created by
@@ -39,9 +39,12 @@ copsd3(object, \dots)
   convergence criteria, computing these
   for
   effectively the same model may differ.
+  This function is preferable to
+  \code{\link{copsd}}.
 
 
-  
+
+
 }
 %\references{
 %}

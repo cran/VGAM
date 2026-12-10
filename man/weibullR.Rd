@@ -13,8 +13,8 @@
 }
 \usage{
 weibullR(lscale = "loglink", lshape = "loglink",
-         iscale = NULL,   ishape = NULL, lss = TRUE, nrfs = 1,
-         probs.y = c(0.2, 0.5, 0.8), imethod = 1, zero = "shape")
+    iscale = NULL, ishape = NULL, lss = TRUE, nrfs = 1,
+    probs.y = c(0.2, 0.5, 0.8), imethod = 1, zero = "shape")
 }
 %- maybe also 'usage' for other objects documented here.
 \arguments{
@@ -27,25 +27,27 @@ weibullR(lscale = "loglink", lshape = "loglink",
 
   }
   \item{ishape, iscale}{
-  Optional initial values for the shape and scale parameters.
+  Optional initial values for the shape and
+  scale parameters.
 
 
   }
   \item{nrfs}{
   Currently this argument is ignored.
-  Numeric, of length one, with value in \eqn{[0,1]}.
-  Weighting factor between Newton-Raphson and Fisher scoring.
-  The value 0 means pure Newton-Raphson, while 1 means
-  pure Fisher scoring.
-  The default value uses a mixture of the two algorithms,
-  and retaining
+  Numeric, of length one, with value in
+  \eqn{[0,1]}.  Weighting factor between
+  Newton-Raphson and Fisher scoring.  The value
+  0 means pure Newton-Raphson, while 1 means
+  pure Fisher scoring.  The default value uses
+  a mixture of the two algorithms, and retaining
   positive-definite working weights.
 
 
   }
   \item{imethod}{
-  Initialization method used if there are censored observations.
-  Currently only the values 1 and 2 are allowed.
+  Initialization method used if there are
+  censored observations.  Currently only the
+  values 1 and 2 are allowed.
 
 
   }
@@ -77,38 +79,42 @@ weibullR(lscale = "loglink", lshape = "loglink",
   is \eqn{a t^{a-1} / b^a}{a * t^(a-1) / b^a}.
 
 
-  This \pkg{VGAM} family function currently does not handle
-  censored data.
-  Fisher scoring is used to estimate the two parameters.
-  Although the expected information matrices used here are valid
-  in all regions of the parameter space,
-  the regularity conditions for maximum
-  likelihood estimation are satisfied only if \eqn{a>2}
-  (according to Kleiber and Kotz (2003)).
-  If this is violated then a warning message is issued.
-  One can enforce \eqn{a>2} by
-  choosing \code{lshape = logofflink(offset = -2)}.
-  Common values of the shape parameter lie between 0.5 and 3.5.
+  This \pkg{VGAM} family function currently
+  does not handle censored data.
+  Fisher scoring is used to estimate the two
+  parameters.  Although the expected information
+  matrices used here are valid in all regions
+  of the parameter space, the regularity
+  conditions for maximum likelihood estimation
+  are satisfied only if \eqn{a>2} (according to
+  Kleiber and Kotz (2003)).  If this is violated
+  then a warning message is issued.  One can
+  enforce \eqn{a>2} by choosing \code{lshape =
+  logofflink(offset = -2)}.  Common values of
+  the shape parameter lie between 0.5 and 3.5.
 
 
-  Summarized in Harper et al. (2011),
-  for inference, there are 4 cases to consider.
-  If \eqn{a \le 1} then the MLEs are not consistent
-  (and the smallest observation becomes a hyperefficient
-  solution for the location parameter in the 3-parameter case).
+  Summarized in Harper et al. (2011), for
+  inference, there are 4 cases to consider.
+  If \eqn{a \le 1} then the MLEs are not
+  consistent (and the smallest observation
+  becomes a hyperefficient solution for the
+  location parameter in the 3-parameter case).
   If \eqn{1 < a < 2} then MLEs exist but are
-  not asymptotically normal.
-  If \eqn{a = 2} then the MLEs exist and are normal
-  and asymptotically
-  efficient but with a slower convergence rate than
-  when \eqn{a > 2}.
-  If \eqn{a > 2} then MLEs have classical asymptotic properties.
+  not asymptotically normal.  If \eqn{a =
+  2} then the MLEs exist and are normal and
+  asymptotically efficient but with a slower
+  convergence rate than when \eqn{a > 2}.
+  If \eqn{a > 2} then MLEs have classical
+  asymptotic properties.
 
 
-  The 3-parameter (location is the third parameter) Weibull can
-  be estimated by maximizing a profile log-likelihood (see,
-  e.g., Harper et al. (2011) and Lawless (2003)), else try
-  \code{\link{gev}} which is a better parameterization.
+  The 3-parameter (location is the third
+  parameter) Weibull can be estimated by
+  maximizing a profile log-likelihood (see,
+  e.g., Harper et al. (2011) and Lawless
+  (2003)), else try \code{\link{gev}} which is
+  a better parameterization.
 
 
 
@@ -129,9 +135,10 @@ Kleiber, C. and Kotz, S. (2003).
 Hoboken, NJ, USA: Wiley-Interscience.
 
 
-Johnson, N. L. and Kotz, S. and Balakrishnan, N. (1994).
-\emph{Continuous Univariate Distributions},
-2nd edition, Volume 1, New York: Wiley.
+Johnson, N. L. and Kotz, S. and Balakrishnan,
+N. (1994).  \emph{Continuous Univariate
+Distributions}, 2nd edition, Volume 1, New
+York: Wiley.
 
 
 Lawless, J. F. (2003).
@@ -157,22 +164,22 @@ Weibull and GE distributions,
 
 Harper, W. V. and Eschenbach, T. G. and James, T. R. (2011).
 Concerns about Maximum Likelihood Estimation for
-              the Three-Parameter {W}eibull Distribution:
-              Case Study of Statistical Software,
+the Three-Parameter {W}eibull Distribution:
+Case Study of Statistical Software,
 \emph{The American Statistician},
 \bold{65(1)},
 {44--54}.
 
 
-  Smith, R. L. (1985).
-  Maximum likelihood estimation in a class of nonregular cases.
-  \emph{Biometrika}, \bold{72}, 67--90.
+Smith, R. L. (1985).
+Maximum likelihood estimation in a class of nonregular cases.
+\emph{Biometrika}, \bold{72}, 67--90.
 
 
-  Smith, R. L. and Naylor, J. C. (1987).
-  A comparison of maximum likelihood and Bayesian estimators
-  for the three-parameter Weibull distribution.
-  \emph{Applied Statistics}, \bold{36}, 358--369.
+Smith, R. L. and Naylor, J. C. (1987).
+A comparison of maximum likelihood and Bayesian estimators
+for the three-parameter Weibull distribution.
+\emph{Applied Statistics}, \bold{36}, 358--369.
 
 
 
@@ -187,29 +194,29 @@ Concerns about Maximum Likelihood Estimation for
   make use the two initial value arguments.
 
 
-  This \pkg{VGAM} family function handles multiple responses.
+  This \pkg{VGAM} family function handles
+  multiple responses.
 
 
   The Weibull distribution is often an
-  alternative to the lognormal
-  distribution. The inverse Weibull distribution,
-  which is that of
-  \eqn{1/Y} where \eqn{Y} has a Weibull(\eqn{a,b})
-  distribution, is
-  known as the log-Gompertz distribution.
+  alternative to the lognormal distribution. The
+  inverse Weibull distribution, which is
+  that of \eqn{1/Y} where \eqn{Y} has a
+  Weibull(\eqn{a,b}) distribution, is known as
+  the log-Gompertz distribution.
 
 
-  There are problems implementing the three-parameter Weibull
-  distribution. These are because
-  the classical regularity conditions for the
-  asymptotic properties of the MLEs are not
-  satisfied because the
-  support of the distribution depends on one of
-  the parameters.
+  There are problems implementing the
+  three-parameter Weibull distribution. These
+  are because the classical regularity
+  conditions for the asymptotic properties
+  of the MLEs are not satisfied because the
+  support of the distribution depends on one
+  of the parameters.
 
 
-  Other related distributions are the Maxwell and Rayleigh
-  distributions.
+  Other related distributions are the Maxwell
+  and Rayleigh distributions.
 
 
 
@@ -222,7 +229,8 @@ Concerns about Maximum Likelihood Estimation for
   called \code{cenweibull()}. It is currently
   being written and will use
   \code{\link{SurvS4}} as input.
-  It should be released in later versions of \pkg{VGAM}.
+  It should be released in later versions
+  of \pkg{VGAM}.
 
 
   If the shape parameter is less than two then
@@ -231,11 +239,20 @@ Concerns about Maximum Likelihood Estimation for
   and \code{vcov} of the object.
 
 
+%20261130:
+  
+  This parameterization does not permit
+  \eqn{y_0}-flation because the (VGL) model is
+  inadmissible with censored data.
+
+
+
 }
 
 \seealso{
     \code{\link{weibull.mean}},
     \code{\link[stats:Weibull]{dweibull}},
+    \code{\link{dweib}},
     \code{\link{truncweibull}},
     \code{\link{gev}},
     \code{\link{lognormal}},

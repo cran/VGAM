@@ -107,7 +107,7 @@ Sunderland, MA: Sinauer Associates, Inc.
 
 
 }
-\examples{
+\examples{\dontrun{
 y <- cbind(53, 95, 38)
 fit1 <- vglm(y ~ 1, AA.Aa.aa, trace = TRUE)
 fit2 <- vglm(y ~ 1, AA.Aa.aa(inbreeding = TRUE), trace = TRUE)
@@ -115,6 +115,6 @@ rbind(y, sum(y) * fitted(fit1))
 Coef(fit1)  # Estimated pA
 Coef(fit2)  # Estimated pA and f
 summary(fit1)
-}
+}}
 \keyword{models}
 \keyword{regression}

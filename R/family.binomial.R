@@ -1,6 +1,5 @@
-# These functions are
-# Copyright (C) 1998-2025 T.W. Yee, University of Auckland.
-# All rights reserved.
+# 1998-2026 T. W. Yee, University of Auckland.
+
 
 
 
@@ -3924,6 +3923,7 @@ ned2l.be2.rho <- B *(1/p11  +        1/p10)  * d.n1n2 * d.n2 * drh.drh.st
   function(lmu = "logitlink",
            lrho = "cloglink",  # (-eps, 1)
            zero = "rho",
+           imu  = NULL,  # 20260803
            irho = 0,  # NULL, 0.01,
            grho = c(0, 0.05, 0.1, 0.2),
            vfl = FALSE, Form2 = NULL,
@@ -4037,6 +4037,8 @@ ned2l.be2.rho <- B *(1/p11  +        1/p10)  * d.n1n2 * d.n2 * drh.drh.st
               round(w / extra$orig.w) else
               round(w)
     extra$size <- nvec  # For @validparams
+    if (min(nvec) <= 1)  # 20260803
+      stop("'size' must exceed 1")
     predictors.names <-
     c(namesof("mu",  .lmu ,  .emu  , tag = FALSE),
       namesof("rho", .lrho , .erho , tag = FALSE))
@@ -4074,6 +4076,10 @@ ned2l.be2.rho <- B *(1/p11  +        1/p10)  * d.n1n2 * d.n2 * drh.drh.st
         mustart
       }
 
+    if (is.Numeric( .imu ))
+      mustart.use <- rep( .imu , len = n)
+
+
       if (!is.Numeric( .irho )) {
         if (trace) {
           cat("Starting grid search")
@@ -4106,7 +4112,7 @@ ned2l.be2.rho <- B *(1/p11  +        1/p10)  * d.n1n2 * d.n2 * drh.drh.st
   }),
   list( .lmu = lmu, .lrho = lrho, .irho = irho,
         .emu = emu, .erho = erho, .grho = grho,
-        .imethod = imethod,
+        .imu = imu, .imethod = imethod,
         .ishrinkage = ishrinkage ))),
   linkinv = eval(substitute(
       function(eta, extra = NULL)

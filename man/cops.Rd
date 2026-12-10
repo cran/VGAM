@@ -15,10 +15,11 @@
 }
 \usage{
 cops(object, ...)
-copsvglm(object, level = 0.999,
+copsvglm(object, level = 0.95,
     beta.range = confint(object, level = level),
-    muxrange = 4, iter.max = 8, tol = 1e-5, subset = NULL,
-    do1 = TRUE, slowtrain = FALSE, ...)
+    muxrange = 1.5, iter.max = 20, tol = 1e-5,
+    subset = NULL, with1 = TRUE, trace = FALSE,
+    slowtrain = FALSE, ...)
 }
 %- maybe also 'usage' for other objects
 %- documented here.
@@ -38,14 +39,14 @@ copsvglm(object, level = 0.999,
 
   }
   \item{level}{
-    Fed into \code{\link[stats]{confint}} to obtain
-    an interval for each coefficient.
+    Fed into \code{\link[stats]{confint.default}}
+    to obtain a Wald interval for each coefficient.
     Then the centered confidence limits are multiplied
     by \code{muxrange} and \code{iter} to widen
     the interval, so
     as to allow a gridsearch.
     Hopefully each maximum is bracketed by
-    two endpoints.
+    two gridpoints within this grid.
     So a value of \code{level} closer to 1 will mean
     the initial confidence intervals will be wider.
 
@@ -85,8 +86,9 @@ copsvglm(object, level = 0.999,
     or the last) then a warning is given for
     the user to increase
     at least one of these arguments.
-    Note that \code{muxrange > 1} in order
-    to expand the gridsearch outward.
+    Note that \code{muxrange > 1} is needed in order
+    to expand the gridsearch outward relative
+    to the confidence interval.
 
 
   }
@@ -100,23 +102,36 @@ copsvglm(object, level = 0.999,
 
 
   }
-  \item{do1}{
+  \item{with1}{
   Logical. Include the intercepts?
-  This operates in conjunction with \code{subset}.
+  If \code{subset} is assigned then this
+  argument is ignored.
 
 
-
+% This operates in conjunction with \code{subset}.
   }
   \item{slowtrain}{
   Logical. Used internally, not important. 
 
 
 
+}
+
+  \item{trace}{Logical.
+    If \code{TRUE} then some output will be printed
+    along the way.
   }
+
+
+
   \item{subset}{
-  Same as in \code{\link{wsdm}}.
-  To control whether intercepts are included,
-  use \code{do1}.
+    Similar to \code{\link{wsdm}}.
+    If this argument is used then \code{with1} is ignored.
+
+
+    
+%  To control whether intercepts are included,
+%  use \code{with1}.
 
 
 % Specify a subset of the regression
@@ -150,11 +165,19 @@ copsvglm(object, level = 0.999,
   interior of the parameter space.
   This function was written specifically for
   logistic regression but has much wider
-  applicability.
+  applicability
+  such as \code{\link{multinomial}}.
   Currently the result returned depends critically
   on \code{beta.range},
   \code{muxrange} and \code{iter.max}
   so that the answer ought to be checked.
+  A warning is issued if it seems
+  these arguments should be changed.
+  If so, it is suggested that
+  \code{level} and \code{muxrange} be increased,
+  as well as \code{iter.max}.
+
+
 
 
 % after several values are fed into that argument.
@@ -166,7 +189,7 @@ copsvglm(object, level = 0.999,
 
 
 
-  Yee (2025) shows that not all VGLMs have a
+  Yee (2026) shows that not all VGLMs have a
   finite COPS. For example, an intercept-only
   \code{\link{propodds}} with second
   cumulative probability less than 0.25 will
@@ -225,14 +248,13 @@ copsvglm(object, level = 0.999,
 
 
 
+Yee, T. W. (2026).
+The WSDM and
+center of the parameter space distance:
+Two diagnostics for logistic
+regression and beyond.
+\emph{Under minor revision}.
 
-Yee, T. W. (2025).
-The centre of the parameter space and its
-mapping with the
-WSDM function:
-A diagnostic for logistic regression and
-beyond.
-\emph{In preparation}.
 
 
 
@@ -248,12 +270,15 @@ beyond.
 \note{
 
 
-  This function could be made more robust
+  This function could be made more
+  efficient
+  and robust
   in the future.
-  Of course, the function will not return finite
+  Of course, it will not return finite
   results if the COPS is not finite, e.g.,
-  a Poisson regression.
-
+  for a Poisson regression,
+  \code{\link{cumulative}},
+  \code{\link{propodds}}.
 
 
 
@@ -267,6 +292,7 @@ beyond.
   \code{\link{hdeff}},
   \code{\link{wsdm}},
   \code{\link{cops3.glm}},
+  \code{\link{copsd}},
   \code{\link{binomialff}},
   \code{\link{coefvlm}},
   \code{\link[stats]{coef}}.
@@ -277,7 +303,7 @@ beyond.
 
 \examples{
 \dontrun{data("xs.nz", package = "VGAMdata")
-data1 <- na.omit(xs.nz[, c("age", "cancer", "sex")])
+data1 <- na.omit(xs.nz[, c("cancer", "age", "sex")])
 fit1 <- vglm(cancer ~ age + sex, binomialff, data1)
 cops(fit1)
 }}

@@ -1,6 +1,5 @@
-# These functions are
-# Copyright (C) 1998-2025 T.W. Yee, University of Auckland.
-# All rights reserved.
+# 1998-2026 T. W. Yee, University of Auckland.
+
 
 
 
@@ -372,11 +371,12 @@ gaitdnbinomial.control <-  # Overwrites the summary() default.
   indeta.finish[!tmp3.TF] <- NA  # Not to be accessed
   indeta <- cbind(launch = indeta.launch,
                   finish = indeta.finish)
-  rownames(indeta) <- c("lambda.p",
-                        "pobs.mix", "lambda.a",
-                        "pstr.mix", "lambda.i",
-                        "pdip.mix", "lambda.d",
-                        "pobs.mlm", "pstr.mlm", "pdip.mlm")
+  rownames(indeta) <-
+    c("lambda.p",
+      "pobs.mix", "lambda.a",
+      "pstr.mix", "lambda.i",
+      "pdip.mix", "lambda.d",
+      "pobs.mlm", "pstr.mlm", "pdip.mlm")
   M1 <- max(indeta, na.rm = TRUE)
   predictors.names <- tmp3  # Passed into @infos and @initialize.
       
@@ -9131,7 +9131,8 @@ plotdgaitd.vglm <-
         upr.ptr <- min(upr.ptr + chunk.rows, NN)
         sind2 <- wind2[lwr.ptr:upr.ptr]
         diff.trig.nbd[sind2] <-
-          EIM.NB.specialp(mu = munb.p, size = size.p,
+          EIM.NB.specialp(mu = munb.p[sind2],
+                          size = size.p[sind2],
                           y.max = max(Q.maxs[sind2]),
                           cutoff.prob = .cutoff.prob ,
                           extra.bit = FALSE,  # extra.bit omitted

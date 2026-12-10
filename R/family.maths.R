@@ -1,6 +1,5 @@
-# These functions are
-# Copyright (C) 1998-2025 T.W. Yee, University of Auckland.
-# All rights reserved.
+# 1998-2026 T. W. Yee, University of Auckland.
+
 
 
 
@@ -334,7 +333,8 @@ expint.E1 <- function(x) {
   answer[x == 0] <- NA
 
   answer
-}
+}  # expint.E1
+
 
 
 
@@ -344,16 +344,20 @@ expint.E1 <- function(x) {
 
 
 
-  LLL <- max(length(shape), length(qq))
+
+
+  LLL <- max(length(shape), length(qq), length(shift))
   if (length(shape) < LLL) shape <- rep_len(shape, LLL)
   if (length(qq   ) < LLL) qq    <- rep_len(qq,    LLL)
+  if (length(shift) < LLL) shift <- rep_len(shift, LLL)
 
-  if (any(qq < 12-1))
-    warning("all values of argument 'q' should be 12 or more")
+  if (any(qq < 12 - 1))
+    warning("all values of 'q' should be 12 or more")
   aa <- qq
 
 
-  B2 <- c(1/6, -1/30, 1/42, -1/30, 5/66, -691/2730, 7/6, -3617/510)
+  B2 <- c(1/6, -1/30, 1/42, -1/30, 5/66,
+          -691/2730, 7/6, -3617/510)
   kk <- length(B2)  # 8
   ans <- 1 / ((shape - 1) * (shift + aa)^(shape - 1)) +
          0.5 / (shift + aa)^shape
@@ -362,22 +366,29 @@ expint.E1 <- function(x) {
   ans <- ans + term * B2[1]
 
   for (mm in 2:kk) {
-    term <- term * (shape + 2 * mm - 3) * (shape + 2 * mm - 2) / (
+    term <- term * (shape + 2 * mm - 3) *
+            (shape + 2 * mm - 2) / (
             (2 * mm - 1) * 2 * mm * (shift + aa)^2)
     ans <- ans + term * B2[mm]
   }
-  ifelse(aa - 1 <= qq, ans, rep(0, length(ans)))  # Handled above
+   ifelse(aa - 1 <= qq, ans,
+          rep(0, length(ans)))  # Handled above
 }  # Zeta.aux
 
 
 
- zeta.specials <- function(ans, x, deriv.arg = 0, shift = 1) {
+
+zeta.specials <-
+    function(ans, x, deriv.arg = 0, shift = 1) {
+
+
+
 
    ans[Im(x) == 0 & abs(x) < .Machine$double.eps &
        deriv.arg == 0 & shift == 1] <- -0.5
-  ans[Im(x) == 0 & x > 1e5 & deriv.arg == 0 & shift == 1] <- 1
-  ans[Im(x) == 0 & x > 1e5 & deriv.arg == 1 & shift == 1] <- 0
-  ans[Im(x) == 0 & x > 1e5 & deriv.arg == 2 & shift == 1] <- 0
+  ans[Im(x) == 0 & Re(x) > 1e5 & deriv.arg == 0 & shift == 1] <- 1
+  ans[Im(x) == 0 & Re(x) > 1e5 & deriv.arg == 1 & shift == 1] <- 0
+  ans[Im(x) == 0 & Re(x) > 1e5 & deriv.arg == 2 & shift == 1] <- 0
 
   ans[Im(x) == 0 &
       abs(x) < .Machine$double.eps & deriv.arg == 1 &
@@ -393,7 +404,14 @@ expint.E1 <- function(x) {
 
 
 
- zeta <- function(x, deriv = 0, shift = 1) {
+
+
+
+
+
+ zeta <- function(x, deriv = 0, shift = 1,
+                  inverse = FALSE) {
+
 
 
 
@@ -409,10 +427,21 @@ expint.E1 <- function(x) {
     stop("'deriv' must be 0, 1, or 2")
 
 
+  if (isTRUE(inverse)) {
+    if (deriv.arg > 0 || !all(shift == 1))
+      stop("'inverse = TRUE' works only for zeta(x)")
+    return(zetainv(x))
+  }
+
+
+
+
   if (deriv.arg > 0)
-    return(zeta.specials(Zeta.derivative(x, deriv.arg = deriv.arg,
-                                         shift = shift),
-                         x, deriv.arg, shift))
+      return(zeta.specials(
+             Zeta.derivative(x,
+                             deriv.arg = deriv.arg,
+                             shift = shift),
+             x, deriv.arg, shift))
 
 
   if (any(special <- Re(x) <= 1)) {
@@ -424,15 +453,17 @@ expint.E1 <- function(x) {
 
     special4 <- (0 < Re(x)) & (Re(x) < 1) & (Im(x) == 0)
     ans[special4] <-
-      Zeta.derivative(x[special4], deriv.arg = deriv.arg, shift = shift)
+        Zeta.derivative(x[special4],
+                        deriv.arg = deriv.arg,
+                        shift = shift)
 
 
     special2 <- Re(x) < 0
     if (any(special2)) {
       x2 <- x[special2]
       cx <- 1 - x2
-      ans[special2] <- 2^(x2) * pi^(x2-1) * sin(pi*x2/2) *
-                       gamma(cx) * Recall(cx)
+      ans[special2] <- 2^(x2) * pi^(x2-1) *
+           sin(pi*x2/2) * gamma(cx) * Recall(cx)
     }  # special2
 
     if (any(!special)) {
@@ -440,6 +471,10 @@ expint.E1 <- function(x) {
     }
     return(zeta.specials(ans, x, deriv.arg, shift))
   }  # special
+
+
+
+
 
   aa <- 12
   ans <- 0
@@ -449,42 +484,104 @@ expint.E1 <- function(x) {
   ans <- ans + Zeta.aux(shape = x, aa, shift = shift)
   ans[shift <= 0] <- NaN
 
-  zeta.specials(ans, x, deriv.arg = deriv.arg, shift = shift)
+
+
+
+
+
+
+
+
+  zeta.specials(ans, x, deriv.arg = deriv.arg,
+                shift = shift)
 }  # zeta
 
 
 
 
- Zeta.derivative <- function(x, deriv.arg = 0, shift = 1) {
+ Zeta.derivative <-
+    function(x, deriv.arg = 1, shift = 1) {
 
 
 
-  if (!all(shift == 1))
-    stop("currently 'shift' must all be 1")
+
+
+
+
 
 
   if (!is.Numeric(deriv.arg, length.arg = 1,
                   integer.valued = TRUE))
-    stop("'deriv.arg' must be a single non-negative integer")
+    stop("'deriv.arg' isnt a single non-negative integer")
   if (deriv.arg < 0 || deriv.arg > 2)
     stop("'deriv.arg' must be 0, 1, or 2")
 
   if (any(Im(x) != 0))
-    stop("Sorry, currently can only handle x real, not complex")
+    stop("Sorry, currently x cannot be complex")
   if (any(x < 0))
     stop("Sorry, currently cannot handle x < 0")
 
-  ok <- is.finite(x) & x > 0 & x != 1  # Handles NAs
+
+  LLL <- max(length(x), length(shift))
+  if (length(x    ) < LLL) x     <- rep_len(x,     LLL)
+  if (length(shift) < LLL) shift <- rep_len(shift, LLL)
+
+
+
+
+  ok <- is.finite(x) & x > 0 & x != 1 &  # Handles NAs
+        is.finite(shift)   # 20261114
+
+
+  if (!all(round(shift[ok]) == shift[ok]))
+    stop("currently 'shift' must be integer-valued")
+  if (min(shift, na.rm = TRUE) < 1)
+    stop("currently 'shift' must be 1 or 2 or 3 or...")
+
+
+
+
+
   ans <- rep_len(NA_real_, length(x))
-  nn <- sum(ok)  # Effective length (excludes x<0 & x=1 vals)
+  nn <- sum(ok)  # Effective len (excludes x<0&x=1 vals)
   if (nn)
-    ans[ok] <- .C("vzetawr", as.double(x[ok]), ans = double(nn),
-                  as.integer(deriv.arg), as.integer(nn))$ans
+    ans[ok] <- .C("vzetawr", as.double(x[ok]),
+                  ans = double(nn),
+                  as.integer(deriv.arg),
+                  as.integer(nn))$ans
 
 
 
   if (deriv.arg == 0)
     ans[is.finite(x) & abs(x) < 1.0e-12] <- -0.5
+
+
+
+
+
+
+
+fun202611 <- function(shift, x, deriv.arg = 1) {
+  if (shift == 1) return(0.0)
+  kvec <- 1:shift  # shift is 2, 3, ...
+  if (deriv.arg == 1) {
+    sum(log(kvec) / kvec ** x)
+  } else {  # deriv.arg == 2
+    -sum((log(kvec)) ** 2 / kvec ** x)
+  }
+}
+
+
+
+  ok1 <- ok & shift != 1  # Handles NAs
+  if (sum(ok1) && deriv.arg > 0) {
+    ans[ok1] <- 
+    ans[ok1] +  # This line == zeta(x[ok1], deriv.arg)
+      mapply(fun202611, shift = shift[ok1], x = x[ok1],
+             deriv.arg = deriv.arg)
+  }
+
+
 
   ans
 }  # Zeta.derivative

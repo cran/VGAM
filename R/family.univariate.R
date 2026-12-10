@@ -1,6 +1,4 @@
-# These functions are
-# Copyright (C) 1998-2025 T.W. Yee, University of Auckland.
-# All rights reserved.
+# 1998-2026 T. W. Yee, University of Auckland.
 
 
 
@@ -30,7 +28,13 @@
 
 
 
- dgenpois0 <- function(x, theta, lambda = 0, log = FALSE) {
+
+dgenpois0 <-
+    function(x, theta, lambda = 0, log = FALSE) {
+
+  if (is.Numeric(lambda, length.arg = 1) &&
+      lambda == 0) return(dpois(x, theta, log = log))
+
   if (!isFALSE(log.arg <- log) && !isTRUE(log))
     stop("bad input for argument 'log'")
   rm(log)
@@ -47,8 +51,10 @@
   logpdf <- x + lambda + theta
   
   if (any(!bad)) {
-    logpdf[!bad] <- -x[!bad] * lambda[!bad] - theta[!bad] +
-        (x[!bad] - 1) * log(theta[!bad] + x[!bad] * lambda[!bad]) +
+    logpdf[!bad] <- -x[!bad] * lambda[!bad] -
+        theta[!bad] +
+        (x[!bad] - 1) * log(theta[!bad] +
+                            x[!bad] * lambda[!bad]) +
            log(theta[!bad]) - lfactorial(x[!bad])
   }
   
@@ -58,13 +64,20 @@
   logpdf[!bad0 & x != round(x) ] <- log(0)
   logpdf[ bad0] <- NaN
 
-  if (log.arg) logpdf else exp(logpdf)
+
+  logpdf[is.finite(x) &
+         is.finite(theta) & is.finite(lambda) &
+         x == 0 & theta == 0 &
+         0 <= lambda & lambda < 1] <- log(1)
+
+   if (log.arg) logpdf else exp(logpdf)
 }  # dgenpois0
 
 
 
 
- dgenpois <- function(x, lambda = 0, theta, log = FALSE) {
+ dgenpois <-
+    function(x, lambda = 0, theta, log = FALSE) {
 
   .Deprecated("dgenpois0")
   
@@ -77,8 +90,8 @@
   if (length(lambda) < LLL) lambda <- rep_len(lambda, LLL)
   if (length(theta)  < LLL) theta  <- rep_len(theta,  LLL)
 
-  llans <- -x*lambda - theta + (x-1) * log(theta + x*lambda) +
-           log(theta) - lgamma(x+1)
+  llans <- -x*lambda - theta + (x-1) * log(theta +
+            x*lambda) + log(theta) - lgamma(x+1)
   llans[x < 0] <- log(0)
   llans[x != round(x)] <- log(0)  # x should be integer-valued
   llans[lambda > 1] <- NaN
@@ -140,6 +153,11 @@ if (FALSE)
 
  pgenpois0 <-
   function(q, theta, lambda = 0, lower.tail = TRUE) {
+
+  if (is.Numeric(lambda, length.arg = 1) &&
+      lambda == 0)
+    return(ppois(q, theta, lower.tail = lower.tail))
+
   q <- floor(q)
   LLL <- max(length(q), length(theta), length(lambda))
   if (length(q)      < LLL) q      <- rep_len(q,      LLL)
@@ -181,6 +199,10 @@ if (FALSE)
 
 
 qgenpois0 <- function(p, theta, lambda = 0) {
+
+  if (is.Numeric(lambda, length.arg = 1) &&
+      lambda == 0) return(qpois(p, theta))
+
   LLL <- max(length(p), length(theta), length(lambda))
   if (length(p)      < LLL) p      <- rep_len(p,      LLL)
   if (length(theta)  < LLL) theta  <- rep_len(theta,  LLL)
@@ -254,19 +276,22 @@ qgenpois0 <- function(p, theta, lambda = 0) {
 
 rgenpois0 <-
   function(n, theta, lambda = 0,
-           algorithm = c("qgenpois0",
-                         "inv", "bup", "chdn", "napp", "bran")) {
+           algorithm = c("qgenpois0", "inv", "bup",
+                         "chdn", "napp", "bran")) {
+
+  if (is.Numeric(lambda, length.arg = 1) &&
+      lambda == 0) return(rpois(n, theta))
 
   algorithm <- match.arg(algorithm, c("qgenpois0",
-                         "inv", "bup", "chdn", "napp", "bran"))[1]
+           "inv", "bup", "chdn", "napp", "bran"))[1]
   use.n <- if ((length.n <- length(n)) > 1) length.n else
            if (!is.Numeric(n, integer.valued = TRUE,
-                           length.arg = 1, positive = TRUE))
+                  length.arg = 1, positive = TRUE))
               stop("bad input for argument 'n'") else n
   if (length(theta) > use.n)
-    warning("length of 'theta' exceeds 'n'. Truncating it.")
+    warning("length(theta) > 'n'. Truncating it.")
   if (length(lambda) > use.n)
-    warning("length of 'lambda' exceeds 'n'. Truncating it.")
+    warning("length(lambda) > 'n'. Truncating it.")
   theta  <- rep_len(theta,  use.n)
   lambda <- rep_len(lambda, use.n)
 
@@ -356,7 +381,7 @@ rgenpois0 <-
 
   if (algorithm == "bran") {
     if (any(lambda == 0))
-      stop("argument 'lambda' must contain positive values")
+      stop("arg 'lambda' must contain positive values")
     mynumb <- numeric(use.n)
     index <- 1:use.n
     y <- rpois(use.n, theta)
@@ -391,8 +416,7 @@ rgenpois0 <-
 
 
 dgenpois1 <-
-    function(x, meanpar, dispind = 1,
-             log = FALSE) {
+  function(x, meanpar, dispind = 1, log = FALSE) {
   dgenpois0(x, theta = meanpar / sqrt(dispind),
             lambda = 1 - 1 / sqrt(dispind),
             log = log)
@@ -402,7 +426,8 @@ dgenpois1 <-
 pgenpois1 <-
   function(q, meanpar, dispind = 1, lower.tail = TRUE) {
   pgenpois0(q, theta = meanpar / sqrt(dispind),
-            lambda = 1 - 1 / sqrt(dispind), lower.tail = lower.tail)
+            lambda = 1 - 1 / sqrt(dispind),
+            lower.tail = lower.tail)
 }  # pgenpois1
 
 
@@ -424,29 +449,31 @@ rgenpois1 <-
 
 
 
-dgenpois2 <- function(x, meanpar, disppar = 0, log = FALSE) {
+dgenpois2 <-
+  function(x, meanpar, disppar = 0, log = FALSE) {
   dgenpois0(x, theta = meanpar / (1 + disppar * meanpar),
-            lambda = disppar * meanpar / (1 + disppar * meanpar),
+             disppar * meanpar / (1 + disppar * meanpar),
             log = log)
 }  # dgenpois2
 
 
-pgenpois2 <- function(q, meanpar, disppar = 0, lower.tail = TRUE) {
+pgenpois2 <-
+  function(q, meanpar, disppar = 0, lower.tail = TRUE) {
   pgenpois0(q, theta = meanpar / (1 + disppar * meanpar),
-            lambda = disppar * meanpar / (1 + disppar * meanpar),
+             disppar * meanpar / (1 + disppar * meanpar),
             lower.tail = lower.tail)
 }  # pgenpois2
 
 
 qgenpois2 <- function(p, meanpar, disppar = 0) {
   qgenpois0(p, theta = meanpar / (1 + disppar * meanpar),
-            lambda = disppar * meanpar / (1 + disppar * meanpar))
+             disppar * meanpar / (1 + disppar * meanpar))
 }  # qgenpois2
 
 
 rgenpois2 <- function(n, meanpar, disppar = 0) {
   rgenpois0(n, theta = meanpar / (1 + disppar * meanpar),
-            lambda = disppar * meanpar / (1 + disppar * meanpar))
+             disppar * meanpar / (1 + disppar * meanpar))
 }  # rgenpois2
 
 
@@ -456,10 +483,9 @@ rgenpois2 <- function(n, meanpar, disppar = 0) {
  genpoisson0 <-
   function(ltheta = "loglink",
            llambda = "logitlink",
-           itheta = NULL, ilambda = NULL,  # use.approx = TRUE,
-           imethod = c(1, 1),
-           ishrinkage = 0.95,
-           glambda = ppoints(5),  # -expm1(-ppoints(5)),
+           itheta = NULL,
+           ilambda = NULL,  # use.approx = TRUE,
+           imethod = 1,   #c(1, 1),
            parallel = FALSE,
            zero = "lambda") {
 
@@ -477,16 +503,10 @@ rgenpois2 <- function(n, meanpar, disppar = 0) {
   elambda <- link2list(llambda)
   llambda <- attr(elambda, "function.name")
 
-  if (!is.Numeric(ishrinkage, length.arg = 1) ||
-     ishrinkage < 0 || 1 < ishrinkage)
-    stop("bad input for argument 'ishrinkage'")
 
-  if (!is.Numeric(glambda, positive = TRUE) || 1 <= max(glambda))
-    stop("bad input for argument 'glambda'")
 
-  imethod <- rep_len(imethod, 2)  # For the two parameters
-  if (!is.Numeric(imethod, length.arg = 2,
-                  integer.valued = TRUE, positive = TRUE) ||
+  if (!is.Numeric(imethod, length.arg = 1,
+          integer.valued = TRUE, positive = TRUE) ||
      any(imethod > 3))
     stop("argument 'imethod' must have values from 1:3")
 
@@ -496,8 +516,8 @@ rgenpois2 <- function(n, meanpar, disppar = 0) {
   new("vglmff",
   blurb = c("Generalized Poisson distribution (GP-0)\n\n",
             "Links:    ",
-            namesof("theta",  ltheta,  earg = etheta ), ", ",
-            namesof("lambda", llambda, earg = elambda), "\n",
+            namesof("theta",  ltheta,  etheta ), ", ",
+            namesof("lambda", llambda, elambda), "\n",
             "Mean:     theta / (1 - lambda)\n",
             "Variance: theta / (1 - lambda)^3"),
  constraints = eval(substitute(expression({
@@ -507,11 +527,12 @@ rgenpois2 <- function(n, meanpar, disppar = 0) {
               constraints = constraints,
               apply.int = FALSE )
 
-    constraints <- cm.zero.VGAM(constraints, x = x, .zero ,
-                     M = M, M1 = 2,
-                     predictors.names = predictors.names)
-  }), list( .zero = zero,
-            .parallel = parallel ))),
+    constraints <- cm.zero.VGAM(constraints, x = x,
+                   .zero , M = M, M1 = 2,
+                   predictors.names = predictors.names)
+  }),
+  list( .zero = zero,
+        .parallel = parallel ))),
 
   infos = eval(substitute(function(...) {
     list(M1 = 2,
@@ -522,8 +543,9 @@ rgenpois2 <- function(n, meanpar, disppar = 0) {
          parameters.names = c("theta", "lambda"),
          imethod = .imethod ,
          zero = .zero )
-  }, list( .zero = zero,
-           .imethod = imethod ))),
+  },
+  list( .zero = zero,
+        .imethod = imethod ))),
 
   initialize = eval(substitute(expression({
     temp5 <-
@@ -545,77 +567,72 @@ rgenpois2 <- function(n, meanpar, disppar = 0) {
     mynames2 <- param.names("lambda", NOS, skip1 = TRUE)
 
     predictors.names <-
-       c(namesof(mynames1, .ltheta  , earg = .etheta  , tag = FALSE),
-         namesof(mynames2, .llambda , earg = .elambda , tag = FALSE))
-    predictors.names <- predictors.names[interleave.VGAM(M, M1 = M1)]
+ c(namesof(mynames1, .ltheta  , .etheta  , tag = FALSE),
+   namesof(mynames2, .llambda , .elambda , tag = FALSE))
+    predictors.names <- predictors.names[
+        interleave.VGAM(M, M1 = M1)]
 
     imethod <- as.vector( .imethod )
     init.lambda <- init.theta <- matrix(0, n, NOS)
     for (spp. in 1: NOS) {
       meay.w <- weighted.mean(y[, spp.], w[, spp.])
-      vary.w <- c(cov.wt(cbind(y[, spp.]), wt = w[, spp.])$cov)
-      if ((disppar.index <- vary.w / meay.w) < 0.5)
-        warning("Response ", spp. , " is underdispersed. ",
-                "Numerical problems will probably arise.") else
-      if (disppar.index < 0.875)
-        warning("Response ", spp. , " appears underdispersed. ",
-                "Numerical problems may arise.")
-      init.theta[, spp.]  <- if (imethod[1] == 2) {
-        meay.w + 0.125
-      } else if (imethod[1] == 3) {
-        (y[, spp.] + median(y[, spp.]) + 0.125) / 2
-      } else {  # imethod[1] == 1
-        (1 - .ishrinkage ) * y[, spp.] + .ishrinkage * meay.w
-      }
-      init.theta[, spp.] <- init.theta[, spp.] / (1 +
-                            sqrt(vary.w / meay.w))
+      mid.yw <- if (imethod == 1)  # Central tendency
+        meay.w else if (imethod == 3) {
+        median(y[, spp.]) + 0.5  # Ignores 'w'
+     } else meay.w * 0.5  # Resistant to outliers?
+        
+      vary.w <- c(cov.wt(cbind(y[, spp.]),
+                         wt = w[, spp.])$cov) + 0.5
 
-      init.lambda[, spp.] <- if (imethod[2] == 2) {  # Weighted MOM
-        min(max(0.03, 1 - sqrt(meay.w / vary.w)), 0.97)
-      } else if (imethod[2] == 1) {
-        genpois0.Loglikfun <- function(lambda1, y, x, w, extraargs)
-          sum(c(w) * dgenpois0(y, theta = extraargs$theta0,
-                               lambda = lambda1, log = TRUE))
-        lambda1.grid <- as.vector( .glambda )
-        lambda1.init <- 
-          grid.search(lambda1.grid, objfun = genpois0.Loglikfun,
-                      y = y,  x = x, w = w,
-                      extraargs = list(theta0 = init.theta[, spp.]))
-        lambda1.init
-      } else {  # imethod[2] == 3
-        min(max(0.03, 1 - sqrt(meay.w / (0.25 * vary.w))), 0.97)
-      }
+      if ((disppar.index <- vary.w / meay.w) < 0.5)
+        warning("Response ", spp. , " is underdispersed",
+     ". Numerical problems will probably arise.") else
+      if (disppar.index < 0.875)
+        warning("Response ", spp. , " looks underdisp",
+                "ersed. Numerical problems may arise.")
+      i..lambda <- 1 - sqrt((mid.yw + 0.5) / vary.w)
+      i..lambda <- min(max(i..lambda, 0.01), 0.99)
+      i...theta <- (1 - i..lambda) * (mid.yw + 0.5)
+
+      init.theta[, spp.]  <- i...theta
+      init.lambda[, spp.] <- i..lambda
     }  # for spp.
 
+
     if (!length(etastart)) {
-      init.lambda <- if (length( .ilambda ))
-                       matrix( .ilambda , n, NOS, byrow = TRUE) else
-                       init.lambda
-      init.theta  <- if (length( .itheta ))
-                       matrix( .itheta  , n, NOS, byrow = TRUE) else
-                       init.theta
+      if (length( .ilambda ))  # Possible overwrite
+        init.lambda <-
+          matrix( .ilambda , n, NOS, byrow = TRUE)
+
+      if (length( .itheta ))  # Possible overwrite
+        init.theta  <-
+          matrix( .itheta  , n, NOS, byrow = TRUE)
+
       etastart <-
-        cbind(theta2eta(init.theta,  .ltheta  , earg = .etheta  ),
-              theta2eta(init.lambda, .llambda , earg = .elambda ))
-      etastart <- etastart[, interleave.VGAM(M, M1 = M1), drop = FALSE]
+      cbind(theta2eta(init.theta,  .ltheta  , .etheta  ),
+            theta2eta(init.lambda, .llambda , .elambda ))
+      etastart <- etastart[, interleave.VGAM(
+          M, M1 = M1), drop = FALSE]
     }
-  }), list( .ltheta = ltheta, .llambda = llambda,
-            .etheta = etheta, .elambda = elambda,
-            .itheta = itheta, .ilambda = ilambda,
-            .imethod = imethod, .ishrinkage = ishrinkage,
-            .glambda = glambda)) ),
+  }),
+ list( .ltheta = ltheta, .llambda = llambda,
+       .etheta = etheta, .elambda = elambda,
+       .itheta = itheta, .ilambda = ilambda,
+       .imethod = imethod )) ),
   linkinv = eval(substitute(function(eta, extra = NULL) {
     theta  <- eta2theta(eta[, c(TRUE, FALSE)], .ltheta  ,
                         earg = .etheta  )
     lambda <- eta2theta(eta[, c(FALSE, TRUE)], .llambda ,
                         earg = .elambda )
     theta / (1 - lambda)
-  }, list( .ltheta = ltheta, .llambda = llambda,
-           .etheta = etheta, .elambda = elambda ))),
+  },
+  list( .ltheta = ltheta, .llambda = llambda,
+        .etheta = etheta, .elambda = elambda ))),
   last = eval(substitute(expression({
     M1 <- 2
     temp.names <- c(mynames1, mynames2)
-    temp.names <- temp.names[interleave.VGAM(M1 * ncoly, M1 = M1)]
+    temp.names <- temp.names[interleave.VGAM(M1 *
+                             ncoly, M1 = M1)]
 
     misc$link <- rep_len( .llambda , M1 * ncoly)
     misc$earg <- vector("list", M1 * ncoly)
@@ -638,9 +655,9 @@ rgenpois2 <- function(n, meanpar, disppar = 0) {
       lambda <- eta2theta(eta[, c(FALSE, TRUE)],
                           .llambda , earg = .elambda )
     if (residuals) {
-      stop("loglikelihood residuals not implemented yet")
+      stop("loglikelihood resids not implemented yet")
     } else {
-      ll.elts <- dgenpois0(y, theta = theta, lambda = lambda,
+      ll.elts <- dgenpois0(y, theta = theta, lambda,
                            log = TRUE)
       if (summation) {
         sum(ll.elts)
@@ -661,8 +678,9 @@ rgenpois2 <- function(n, meanpar, disppar = 0) {
              all(Lbnd < lambda & lambda < 1) &&
              all(is.finite(theta )) && all(0 < theta)
     okay1
-  }, list( .ltheta = ltheta, .llambda = llambda,
-           .etheta = etheta, .elambda = elambda ))),
+  },
+  list( .ltheta = ltheta, .llambda = llambda,
+        .etheta = etheta, .elambda = elambda ))),
   deriv = eval(substitute(expression({
     M1  <- 2
     NOS <- ncol(eta)/M1
@@ -671,31 +689,42 @@ rgenpois2 <- function(n, meanpar, disppar = 0) {
                         .ltheta  , earg = .etheta  )
     lambda <- eta2theta(eta[, c(FALSE, TRUE)],
                         .llambda , earg = .elambda )
-    dl.dtheta  <- -1 +   (y-1) / (theta+y*lambda) + 1/theta
+    dl.dtheta  <- -1 +   (y-1) / (theta+y*lambda) +
+        1/theta
     dl.dlambda <- -y + y*(y-1) / (theta+y*lambda)
-    dTHETA.deta  <- dtheta.deta(theta,  .ltheta  , earg = .etheta  )
-    dlambda.deta <- dtheta.deta(lambda, .llambda , earg = .elambda )
+    dTHETA.deta  <- dtheta.deta(theta,  .ltheta  ,
+                                earg = .etheta  )
+    dlambda.deta <- dtheta.deta(lambda, .llambda ,
+                                earg = .elambda )
     myderiv <- c(w) * cbind(dl.dtheta  * dTHETA.deta ,
                             dl.dlambda * dlambda.deta)
     myderiv[, interleave.VGAM(M, M1 = M1)]
-  }), list( .ltheta = ltheta, .llambda = llambda,
-            .etheta = etheta, .elambda = elambda ))),
+  }),
+  list( .ltheta = ltheta, .llambda = llambda,
+        .etheta = etheta, .elambda = elambda ))),
   weight = eval(substitute(expression({
     wz <- matrix(0, n, M + M-1)  # Tridiagonal
     ned2l.dlambda2 <- theta / (1 - lambda) +
                       2 * theta / (theta + 2 * lambda)
-    ned2l.dtheta2 <- 1 / theta - lambda / (theta + 2 * lambda)
+    ned2l.dtheta2 <- 1 / theta -
+        lambda / (theta + 2 * lambda)
     ned2l.dthetalambda <- theta / (theta + 2 * lambda)
-    wz[, M1*(1:NOS) - 1    ] <- ned2l.dtheta2 * dTHETA.deta^2
-    wz[, M1*(1:NOS)        ] <- ned2l.dlambda2 * dlambda.deta^2
+    wz[, M1*(1:NOS) - 1    ] <- ned2l.dtheta2 *
+                                dTHETA.deta^2
+    wz[, M1*(1:NOS)        ] <- ned2l.dlambda2 *
+                                dlambda.deta^2
     wz[, M1*(1:NOS) + M - 1] <- ned2l.dthetalambda *
-                                dTHETA.deta * dlambda.deta
-    wz <- w.wz.merge(w = w, wz = wz, n = n, M = M + (M - 1),
+                                dTHETA.deta *
+                                dlambda.deta
+    wz <- w.wz.merge(w = w, wz = wz, n = n,
+                     M = M + (M - 1),
                      ndepy = NOS)
     wz
-  }), list( .ltheta = ltheta, .llambda = llambda,
-            .etheta = etheta, .elambda = elambda ))))
+  }),
+  list( .ltheta = ltheta, .llambda = llambda,
+        .etheta = etheta, .elambda = elambda ))))
 }  # genpoisson0
+
 
 
 
@@ -707,6 +736,10 @@ rgenpois2 <- function(n, meanpar, disppar = 0) {
            parallel = FALSE,
            zero = "disppar",
            vfl = FALSE, oparallel = FALSE,
+           eq.1 = FALSE,  # 20260525
+           eq.2 = FALSE,  # 20260525
+           pvector = NULL,  # 20260525
+           rescale.p = FALSE,   # 20260525
            imeanpar = NULL, idisppar = NULL,
            imethod = c(1, 1),
            ishrinkage = 0.95,
@@ -733,6 +766,28 @@ rgenpois2 <- function(n, meanpar, disppar = 0) {
   if (!isFALSE(vfl) && !isTRUE(vfl))
     stop("argument 'vfl' must be TRUE or FALSE")
 
+
+  if (!isFALSE(eq.1) && !isTRUE(eq.1))
+    stop("'eq.1' must be a single logical")
+  if (vfl && eq.1)  # yettodo; both might be okay
+    stop("Cannot have 'eq.1' and 'vfl' both TRUE")
+
+  if (!isFALSE(eq.2) && !isTRUE(eq.2))
+    stop("'eq.2' must be a single logical")
+  if (vfl && eq.2)  # yettodo; both might be okay
+    stop("Cannot have 'eq.2' and 'vfl' both TRUE")
+
+  if (length(pvector)) {
+    if (any(pvector < 0))
+      stop("probabilities must be non-negative.")
+    if (abs(sum(pvector)-1)>sqrt(.Machine$double.eps)) {
+      if (rescale.p)
+        pvector <- pvector / sum(pvector) else
+        stop("probabilities must sum to 1.")
+    }
+  }
+
+
   imethod <- rep_len(imethod, 2)  # 4 the 2 params
   if (!is.Numeric(imethod, length.arg = 2,
      integer.valued = TRUE, positive = TRUE) ||
@@ -750,6 +805,13 @@ rgenpois2 <- function(n, meanpar, disppar = 0) {
   "Mean:     meanpar\n",
   "Variance: meanpar * (1 + disppar * meanpar)^2"),
  constraints = eval(substitute(expression({
+    constraints.orig <- constraints
+    M1 <- 2
+    NOS <- M / M1
+
+
+
+
     constraints <-
       cm.VGAM(matrix(1, M, 1), x = x,
               bool = .parallel ,
@@ -794,12 +856,65 @@ rgenpois2 <- function(n, meanpar, disppar = 0) {
                 "something  looks awry")
     }  # vfl
 
+
+
+
+
+
+  if (FALSE) {  # 20260604 decomissioning this
+    pvector <- as.vector(as.numeric( .pvector ))
+    if (length(pvector) && length(pvector) != NOS)
+      stop("length(pvector) is incorrect")
+    use.mat1 <- if (length(pvector)) {
+      kronecker(diag(pvector), rbind(1, 0))
+    } else
+      kronecker(diag(NOS), rbind(1, 0))
+    use.mat2 <- if (length(pvector))
+      kronecker(cbind(pvector), rbind(1, 0)) else 
+      kronecker(matrix(1, NOS, 1), rbind(1, 0))
+    cm1.1 <- cmk.1 <- use.mat1
+    con.1 <- cm.VGAM(use.mat2,
+                     x = x,
+                     bool = .eq.1 ,  #
+                     constraints = constraints.orig,
+                     apply.int = TRUE,
+                     cm.default           = cmk.1,
+                     cm.intercept.default = cm1.1)
+
+    cm1.2 <-
+    cmk.2 <- kronecker(diag(NOS), rbind(0, 1))
+    con.2 <- cm.VGAM(kronecker(matrix(1, NOS, 1),
+                               rbind(0, 1)),
+                     x = x,
+                     bool = .eq.2 ,  #
+                     constraints = constraints.orig,
+                     apply.int = TRUE,
+                     cm.default           = cmk.2,
+                     cm.intercept.default = cm1.2)
+
+
+
+    con.use <- con.1
+    for (kloc in seq_along(con.1)) {
+
+
+      con.use[[kloc]] <- interleave.cmat(con.1[[kloc]],
+                                         con.2[[kloc]])
+
+    }  # kloc
+    constraints <- con.use
+  }
+
+
+
+
+
     constraints <- cm.zero.VGAM(constraints,
         x = x, .zero , M = M, M1 = 2,
         predictors.names = predictors.names)
  }),
- list( .zero = zero,
-       .vfl = vfl, .oparallel = oparallel,
+ list( .eq.1 = eq.1, .eq.2 = eq.2, .pvector = pvector,
+       .zero = zero, .vfl = vfl, .oparallel = oparallel,
        .lmeanpar = lmeanpar, .ldisppar = ldisppar,
        .parallel = parallel ))),
 
@@ -807,6 +922,8 @@ rgenpois2 <- function(n, meanpar, disppar = 0) {
     list(M1 = 2,
          Q1 = 1,
          dpqrfun = "genpois2",
+         eq.1 = .eq.1 , eq.2 = .eq.2 ,
+         pvector = .pvector ,
          expected = TRUE,
          multipleResponses = TRUE,
          parameters.names = c("meanpar","disppar"),
@@ -814,11 +931,12 @@ rgenpois2 <- function(n, meanpar, disppar = 0) {
          vfl = .vfl , oparallel = .oparallel ,
          zero = .zero )
   },
-  list( .zero = zero,
-        .vfl = vfl, .oparallel = oparallel,
+  list( .eq.1 = eq.1, .eq.2 = eq.2, .pvector = pvector,
+        .zero = zero, .vfl = vfl, .oparallel = oparallel,
         .imethod = imethod ))),
 
   initialize = eval(substitute(expression({
+    F <- FALSE; T <- TRUE
     temp5 <-
     w.y.check(w = w, y = y,
               Is.nonnegative.y = TRUE,
@@ -838,21 +956,33 @@ rgenpois2 <- function(n, meanpar, disppar = 0) {
     mynames2 <- param.names("disppar", NOS, skip1 = TRUE)
 
     predictors.names <-
-       c(namesof(mynames1, .lmeanpar , .emeanpar , tag = FALSE),
-         namesof(mynames2, .ldisppar , .edisppar , tag = FALSE))
+    c(namesof(mynames1, .lmeanpar , .emeanpar , tag = F),
+      namesof(mynames2, .ldisppar , .edisppar , tag = F))
     predictors.names <- predictors.names[interleave.VGAM(M, M1 = M1)]
 
     imethod <- as.vector( .imethod )
     init.disppar <- init.meanpar <- matrix(0, n, NOS)
     for (spp. in 1: NOS) {
       meay.w <- weighted.mean(y[, spp.], w[, spp.]) + 0.5
-      vary.w <- c(cov.wt(cbind(y[, spp.]), wt = w[, spp.])$cov) + 0.5
-      if ((disppar.index <- vary.w / meay.w) < 0.5)
-        warning("Response ", spp. , " is underdispersed. ",
-                "Numerical problems will probably arise.") else
+      vary.w <- c(cov.wt(cbind(y[, spp.]),
+                          wt = w[, spp.])$cov) + 0.5
+
+
+
+      disppar.index <- vary.w / meay.w
+      if (any(is.na(disppar.index))) {
+        disppar.index <- 1.1  # Avoid warning
+        imethod <- c(2, 2)
+      }
+
+      if (disppar.index < 0.5)
+        warning("Response ", spp. , " is underdispersed",
+      ". Numerical problems will probably arise.") else
       if (disppar.index < 0.875)
-        warning("Response ", spp. , " appears underdispersed. ",
-                "Numerical problems may arise.")
+        warning("Response ", spp. , " looks ",
+      "underdispersed. Numerical problems may arise.")
+
+
       init.meanpar[, spp.]  <- if (imethod[1] == 2) {
         meay.w
       } else if (imethod[1] == 3) {
@@ -861,33 +991,36 @@ rgenpois2 <- function(n, meanpar, disppar = 0) {
         (1 - .ishrinkage ) * y[, spp.] + .ishrinkage * meay.w
       }
 
-      init.disppar[, spp.] <- if (imethod[2] == 1) {  # Weighted MOM
+      init.disppar[, spp.] <-
+        if (imethod[2] == 1) {  # Weighted MOM
         max(0.03, (sqrt(vary.w / meay.w) - 1) / meay.w)
       } else if (imethod[2] == 2) {
-        genpois2.Loglikfun <- function(disppar1, y, x, w, extraargs)
-          sum(c(w) * dgenpois2(y, mean = extraargs$meanpar0,
-                               disppar = disppar1, log = TRUE))
+        genpois2.Loglikfun <-
+          function(disppar1, y, x, w, extraargs)
+          sum(c(w) * dgenpois2(y, extraargs$meanpar0,
+                               disppar1, log = TRUE))
         disppar1.grid <- as.vector( .gdisppar )
         disppar1.init <- 
-          grid.search(disppar1.grid, objfun = genpois2.Loglikfun,
+          grid.search(disppar1.grid, genpois2.Loglikfun,
                       y = y,  x = x, w = w,
-              extraargs = list(meanpar0 = init.meanpar[, spp.]))
+      extraargs = list(meanpar0 = init.meanpar[, spp.]))
         disppar1.init
       } else {  # imethod[2] == 3
-        max(0.03, (sqrt(0.25 * vary.w / meay.w) - 1) / meay.w)
+          max(0.03,
+          (sqrt(0.25 * vary.w / meay.w) - 1) / meay.w)
       }
     }  # for spp.
 
     if (!length(etastart)) {
       init.meanpar  <- if (length( .imeanpar ))
-                matrix( .imeanpar  , n, NOS, byrow = TRUE) else
-                init.meanpar
+        matrix( .imeanpar  , n, NOS, byrow = T) else
+        init.meanpar
       init.disppar <- if (length( .idisppar ))
-                matrix( .idisppar , n, NOS, byrow = TRUE) else
-                init.disppar
+        matrix( .idisppar , n, NOS, byrow = T) else
+        init.disppar
       etastart <-
-        cbind(theta2eta(init.meanpar, .lmeanpar , .emeanpar ),
-              theta2eta(init.disppar, .ldisppar , .edisppar ))
+   cbind(theta2eta(init.meanpar, .lmeanpar , .emeanpar ),
+         theta2eta(init.disppar, .ldisppar , .edisppar ))
       etastart <- etastart[, interleave.VGAM(M, M1 = M1),
                            drop = FALSE]
     }
@@ -898,8 +1031,9 @@ rgenpois2 <- function(n, meanpar, disppar = 0) {
         .imethod = imethod, .ishrinkage = ishrinkage,
         .gdisppar = gdisppar)) ),
   linkinv = eval(substitute(function(eta, extra = NULL) {
-    meanpar <- eta2theta(eta[, c(TRUE, FALSE)], .lmeanpar ,
-                         earg = .emeanpar )
+    meanpar <-  
+    eta2theta(eta[, c(TRUE, FALSE), drop = FALSE],
+              .lmeanpar , .emeanpar )
     meanpar
   },
   list( .lmeanpar = lmeanpar, .ldisppar = ldisppar,
@@ -926,15 +1060,15 @@ rgenpois2 <- function(n, meanpar, disppar = 0) {
   loglikelihood = eval(substitute(
     function(mu, y, w, residuals = FALSE, eta,
              extra = NULL, summation = TRUE) {
-    meanpar <- eta2theta(eta[, c(TRUE, FALSE)], .lmeanpar ,
-                         earg = .emeanpar )
-    disppar <- eta2theta(eta[, c(FALSE, TRUE)], .ldisppar ,
-                         earg = .edisppar )
+    F <- FALSE; T <- TRUE
+    meanpar <- eta2theta(eta[, c(T, F)], .lmeanpar ,
+                         .emeanpar )
+    disppar <- eta2theta(eta[, c(F, T)], .ldisppar ,
+                         .edisppar )
     if (residuals) {
       stop("loglikelihood residuals not implemented yet")
     } else {
-      ll.elts <- dgenpois2(y, mean = meanpar, disppar = disppar,
-                           log = TRUE)
+      ll.elts <- dgenpois2(y, meanpar, disppar, log = T)
       if (summation) {
         sum(ll.elts)
       } else {
@@ -1069,7 +1203,7 @@ rgenpois2 <- function(n, meanpar, disppar = 0) {
 
 
 
-      
+
 
 
  genpoisson1 <-
@@ -1078,6 +1212,10 @@ rgenpois2 <- function(n, meanpar, disppar = 0) {
            parallel = FALSE,
            zero = "dispind",
            vfl = FALSE, Form2 = NULL,
+           eq.1 = FALSE,  # 20260525
+           eq.2 = FALSE,  # 20260525
+           pvector = NULL,  # 20260525
+           rescale.p = FALSE,   # 20260525
            imeanpar = NULL, idispind = NULL,
            imethod = c(1, 1),
            ishrinkage = 0.95,
@@ -1101,6 +1239,26 @@ rgenpois2 <- function(n, meanpar, disppar = 0) {
   if (!isFALSE(vfl) && !isTRUE(vfl))
     stop("argument 'vfl' must be TRUE or FALSE")
 
+  if (!isFALSE(eq.1) && !isTRUE(eq.1))
+    stop("'eq.1' must be a single logical")
+  if (vfl && eq.1)  # yettodo; both might be okay
+    stop("Cannot have 'eq.1' and 'vfl' both TRUE")
+
+  if (!isFALSE(eq.2) && !isTRUE(eq.2))
+    stop("'eq.2' must be a single logical")
+  if (vfl && eq.2)  # yettodo; both might be okay
+    stop("Cannot have 'eq.2' and 'vfl' both TRUE")
+
+  if (length(pvector)) {
+    if (any(pvector < 0))
+      stop("probabilities must be non-negative.")
+    if (abs(sum(pvector)-1)>sqrt(.Machine$double.eps)) {
+      if (rescale.p)
+        pvector <- pvector / sum(pvector) else
+        stop("probabilities must sum to 1.")
+    }
+  }
+
   if (!is.Numeric(gdispind, positive = TRUE) ||
       any(gdispind <= 1))
     stop("bad input for argument 'gdispind'")
@@ -1122,6 +1280,13 @@ rgenpois2 <- function(n, meanpar, disppar = 0) {
             "Mean:     meanpar\n",
             "Variance: meanpar * dispind"),
  constraints = eval(substitute(expression({
+    constraints.orig <- constraints
+    M1 <- 2
+    NOS <- M / M1
+
+
+
+
     constraints <-
       cm.VGAM(matrix(1, M, 1), x = x,
               bool = .parallel ,
@@ -1161,12 +1326,62 @@ rgenpois2 <- function(n, meanpar, disppar = 0) {
                 "something  looks awry")
     }  # vfl
 
+
+
+
+
+  if (FALSE) {  # 20260604 decomissioning this
+    pvector <- as.vector(as.numeric( .pvector ))
+    if (length(pvector) && length(pvector) != NOS)
+      stop("length(pvector) is incorrect")
+    use.mat1 <- if (length(pvector)) {
+      kronecker(diag(pvector), rbind(1, 0))
+    } else
+      kronecker(diag(NOS), rbind(1, 0))
+    use.mat2 <- if (length(pvector))
+      kronecker(cbind(pvector), rbind(1, 0)) else 
+      kronecker(matrix(1, NOS, 1), rbind(1, 0))
+    cm1.1 <- cmk.1 <- use.mat1
+    con.1 <- cm.VGAM(use.mat2,
+                     x = x,
+                     bool = .eq.1 ,  #
+                     constraints = constraints.orig,
+                     apply.int = TRUE,
+                     cm.default           = cmk.1,
+                     cm.intercept.default = cm1.1)
+
+    cm1.2 <-
+    cmk.2 <- kronecker(diag(NOS), rbind(0, 1))
+    con.2 <- cm.VGAM(kronecker(matrix(1, NOS, 1),
+                               rbind(0, 1)),
+                     x = x,
+                     bool = .eq.2 ,  #
+                     constraints = constraints.orig,
+                     apply.int = TRUE,
+                     cm.default           = cmk.2,
+                     cm.intercept.default = cm1.2)
+
+
+
+    con.use <- con.1
+    for (kloc in seq_along(con.1)) {
+
+
+      con.use[[kloc]] <- interleave.cmat(con.1[[kloc]],
+                                         con.2[[kloc]])
+
+    }  # kloc
+    constraints <- con.use
+  }
+
+
+
     constraints <- cm.zero.VGAM(constraints,
            x = x, .zero , M = M, M1 = 2,
            predictors.names = predictors.names)
  }),
- list( .zero = zero,
-       .vfl = vfl, .Form2 = Form2,      
+ list( .eq.1 = eq.1, .eq.2 = eq.2, .pvector = pvector,
+       .vfl = vfl, .Form2 = Form2, .zero = zero,  
        .lmeanpar = lmeanpar, .ldispind = ldispind,
        .parallel = parallel ))),
 
@@ -1174,6 +1389,8 @@ rgenpois2 <- function(n, meanpar, disppar = 0) {
     list(M1 = 2,
          Q1 = 1,
          dpqrfun = "genpois1",
+         eq.1 = .eq.1 , eq.2 = .eq.2 ,
+         pvector = .pvector ,
          expected = TRUE,
          multipleResponses = TRUE,
          vfl = .vfl , Form2 = .Form2 ,
@@ -1181,11 +1398,12 @@ rgenpois2 <- function(n, meanpar, disppar = 0) {
          imethod = .imethod ,
          zero = .zero )
   },
-  list( .zero = zero,
-        .vfl = vfl, .Form2 = Form2,
+  list( .eq.1 = eq.1, .eq.2 = eq.2, .pvector = pvector,
+        .vfl = vfl, .Form2 = Form2, .zero = zero,
         .imethod = imethod ))),
 
   initialize = eval(substitute(expression({
+    F <- FALSE; T <- TRUE
     temp5 <-
     w.y.check(w = w, y = y,
               Is.nonnegative.y = TRUE,
@@ -1198,29 +1416,37 @@ rgenpois2 <- function(n, meanpar, disppar = 0) {
     w <- temp5$w
     y <- temp5$y
 
+
+
     extra$ncoly <- ncoly <- NOS <- ncol(y)
     extra$M1 <- M1 <- 2
     M <- M1 * ncoly
-    mynames1 <- param.names("meanpar", NOS, skip1 = TRUE)
-    mynames2 <- param.names("dispind", NOS, skip1 = TRUE)
+    mynames1 <- param.names("meanpar", NOS, skip1 = T)
+    mynames2 <- param.names("dispind", NOS, skip1 = T)
 
     predictors.names <-
-       c(namesof(mynames1, .lmeanpar , .emeanpar , tag = FALSE),
-         namesof(mynames2, .ldispind , .edispind , tag = FALSE))
+    c(namesof(mynames1, .lmeanpar , .emeanpar , tag = F),
+      namesof(mynames2, .ldispind , .edispind , tag = F))
     predictors.names <- predictors.names[interleave.VGAM(M, M1 = M1)]
 
     imethod <- as.vector( .imethod )
     init.dispind <- init.meanpar <- matrix(0, n, NOS)
     for (spp. in 1: NOS) {
-      meay.w <- weighted.mean(y[, spp.], w[, spp.])  # + 0.5
-      vary.w <- c(cov.wt(cbind(y[, spp.]),
-                         wt  = w[, spp.])$cov)  # + 0.5
-      if ((dispind.index <- vary.w / meay.w) < 0.5)
-        warning("Response ", spp. , " is underdispersed. ",
-                "Numerical problems will probably arise.") else
+      meay.w <- weighted.mean(y[, spp.], w[, spp.])  #+.5
+      vary.w <- c(cov.wt(cbind(y[, spp. , drop = F]),
+                         wt  = w[, spp. , drop = F])$cov)
+      dispind.index <- vary.w / meay.w
+      if (any(is.na(dispind.index))) {
+        dispind.index <- 1.1  # Avoid warning
+        imethod <- c(2, 2)
+    }
+
+      if (dispind.index < 0.5)
+        warning("Response ", spp. , " is underdispersed",
+      ". Numerical problems will probably arise.") else
       if (dispind.index < 0.875)
-        warning("Response ", spp. , " looks underdispersed",
-                ". Numerical problems may arise.")
+        warning("Response ", spp. , " looks ",
+      "underdispersed. Numerical problems may arise.")
       init.meanpar[, spp.] <-
         switch(as.character(imethod[1]),
                '1' = (1 - .ishrinkage ) * y[, spp.] +
@@ -1281,7 +1507,8 @@ rgenpois2 <- function(n, meanpar, disppar = 0) {
         .imethod  = imethod,  .gdispind = gdispind,
         .ishrinkage = ishrinkage )) ),
   linkinv = eval(substitute(function(eta, extra = NULL) {
-    eta2theta(eta[, c(TRUE, FALSE)], .lmeanpar , .emeanpar )
+    eta2theta(eta[, c(TRUE, FALSE), drop = FALSE],
+              .lmeanpar , .emeanpar )
   },
   list( .lmeanpar = lmeanpar, .ldispind = ldispind,
         .emeanpar = emeanpar, .edispind = edispind ))),
@@ -1530,7 +1757,8 @@ rgenpois2 <- function(n, meanpar, disppar = 0) {
       theta.init <- if (length( .itheta )) {
         rep_len( .itheta , n)
       } else {
-        mccullagh89.aux <- function(thetaval, y, x, w, extraargs)
+        mccullagh89.aux <-
+          function(thetaval, y, x, w, extraargs)
           mean((y - thetaval) *
                (thetaval^2 - 1) / (1 - 2*thetaval*y + thetaval^2))
         theta.grid <- seq(-0.9, 0.9, by = 0.05)
@@ -1998,8 +2226,9 @@ rgenpois2 <- function(n, meanpar, disppar = 0) {
 
 
 
-dirmul.old <- function(link = "loglink", ialpha = 0.01,
-                       parallel = FALSE, zero = NULL) {
+dirmul.old <-
+  function(link = "loglink", ialpha = 0.01,
+           parallel = FALSE, zero = NULL) {
 
   if (is.character(link))
     link <- substitute(y9, list(y9 = link))
@@ -2135,7 +2364,7 @@ rdiric <- function(n, shape, dimension = NULL,
                    is.matrix.shape = FALSE) {
   use.n <- if ((length.n <- length(n)) > 1) length.n else
            if (!is.Numeric(n, integer.valued = TRUE,
-                           length.arg = 1, positive = TRUE))
+                       length.arg = 1, positive = TRUE))
               stop("bad input for argument 'n'") else n
 
   shape.orig <- shape
@@ -2482,8 +2711,9 @@ rdiric <- function(n, shape, dimension = NULL,
           scale.init.jay <- iscale  # [, jay]
 
 
-        cauchy2.Loglikfun <- function(Locat, Scaleval,
-                                      y, x = NULL, w, extraargs) {
+        cauchy2.Loglikfun <-
+           function(Locat, Scaleval,
+                    y, x = NULL, w, extraargs) {
           sum(c(w) * dcauchy(x = y, Locat, Scaleval, log = TRUE))
         }
 
@@ -2501,8 +2731,8 @@ rdiric <- function(n, shape, dimension = NULL,
 
 
       etastart <-
-        cbind(theta2eta(locat.init, link = .llocat , earg = .elocat ),
-              theta2eta(scale.init, link = .lscale , earg = .escale ))
+        cbind(theta2eta(locat.init, link = .llocat , .elocat ),
+              theta2eta(scale.init, link = .lscale , .escale ))
 
 
       if (M > M1)
@@ -3200,7 +3430,8 @@ rdiric <- function(n, shape, dimension = NULL,
 
 
 
-dbort <- function(x, Qsize = 1, a = 0.5, log = FALSE) {
+dbort <-
+  function(x, Qsize = 1, a = 0.5, log = FALSE) {
   if (!isFALSE(log.arg <- log) && !isTRUE(log))
     stop("bad input for argument 'log'")
   rm(log)
@@ -3574,7 +3805,7 @@ dfelix <- function(x, rate = 0.25, log = FALSE) {
 
 
 
-simple.exponential <- function() {
+simple.exponential <- function()
   new("vglmff",
   blurb = c("Simple exponential distribution\n",
             "Link:    log(rate)\n"),
@@ -3620,7 +3851,8 @@ simple.exponential <- function() {
     ned2l.drate2 <- 1 / rate^2  # EIM
     c(w) * ned2l.drate2 * drate.deta^2
   }))
-}  # simple.exponential
+
+
 
 
 
@@ -7083,7 +7315,8 @@ rsimplex <- function(n, mu = 0.5, dispersion = 1) {
 
 
 dlgamma <-
-  function(x, location = 0, scale = 1, shape = 1, log = FALSE) {
+  function(x, location = 0, scale = 1,
+           shape = 1, log = FALSE) {
   if (!isFALSE(log.arg <- log) && !isTRUE(log))
     stop("bad input for argument 'log'")
   rm(log)
@@ -7100,7 +7333,8 @@ dlgamma <-
 
 
 
-plgamma <- function(q, location = 0, scale = 1, shape = 1,
+plgamma <-
+  function(q, location = 0, scale = 1, shape = 1,
                     lower.tail = TRUE, log.p = FALSE) {
 
 
@@ -7114,7 +7348,8 @@ plgamma <- function(q, location = 0, scale = 1, shape = 1,
 
 
 
-qlgamma <- function(p, location = 0, scale = 1, shape = 1,
+qlgamma <-
+  function(p, location = 0, scale = 1, shape = 1,
                     lower.tail = TRUE, log.p = FALSE) {
 
 
@@ -7126,7 +7361,8 @@ qlgamma <- function(p, location = 0, scale = 1, shape = 1,
 
 
 
-rlgamma <- function(n, location = 0, scale = 1, shape = 1) {
+rlgamma <-
+  function(n, location = 0, scale = 1, shape = 1) {
   ans <- location + scale * log(rgamma(n, shape))
   ans[scale < 0] <- NaN
   ans
@@ -7799,7 +8035,8 @@ if (FALSE) {
 
 
 
-dgengamma.stacy <- function(x, scale = 1, d, k, log = FALSE) {
+dgengamma.stacy <-
+  function(x, scale = 1, d, k, log = FALSE) {
   if (!isFALSE(log.arg <- log) && !isTRUE(log))
     stop("bad input for argument 'log'")
   rm(log)
@@ -7850,7 +8087,8 @@ dgengamma.stacy <- function(x, scale = 1, d, k, log = FALSE) {
 
 
 
-pgengamma.stacy <- function(q, scale = 1, d, k,
+pgengamma.stacy <-
+  function(q, scale = 1, d, k,
                             lower.tail = TRUE, log.p = FALSE) {
   zedd <- (q / scale)^d
   ans <- pgamma(zedd, k, lower.tail = lower.tail, log.p = log.p)
@@ -7861,7 +8099,8 @@ pgengamma.stacy <- function(q, scale = 1, d, k,
 
 
 
-qgengamma.stacy <- function(p, scale = 1, d, k,
+qgengamma.stacy <-
+  function(p, scale = 1, d, k,
                             lower.tail = TRUE, log.p = FALSE) {
   ans <- scale * qgamma(p, k, lower.tail = lower.tail,
                         log.p = log.p)^(1/d)
@@ -7872,7 +8111,8 @@ qgengamma.stacy <- function(p, scale = 1, d, k,
 
 
 
-rgengamma.stacy <- function(n, scale = 1, d, k) {
+rgengamma.stacy <-
+  function(n, scale = 1, d, k) {
 
   ans <- scale * rgamma(n, k)^(1/d)
   ans[scale <  0] <- NaN
@@ -8196,7 +8436,8 @@ rgengamma.stacy <- function(n, scale = 1, d, k) {
 
 
 
-dlevy <- function(x, location = 0, scale = 1, log.arg = FALSE) {
+dlevy <-
+  function(x, location = 0, scale = 1, log.arg = FALSE) {
   logdensity <- 0.5 * log(scale / (2*pi)) - 1.5 * log(x - location) -
                       0.5 * scale / (x - location)
   if (log.arg) logdensity else exp(logdensity)
@@ -8204,7 +8445,8 @@ dlevy <- function(x, location = 0, scale = 1, log.arg = FALSE) {
 
 
 
-plevy <- function(q, location = 0, scale = 1) {
+plevy <-
+  function(q, location = 0, scale = 1) {
 
   erfc(sqrt(scale * 0.5 / (q - location)))
 }
@@ -8403,7 +8645,8 @@ rlevy <- function(n, location = 0, scale = 1)
 
 
 
-dlino <- function(x, shape1, shape2, lambda = 1, log = FALSE) {
+dlino <-
+  function(x, shape1, shape2, lambda = 1, log = FALSE) {
   if (!isFALSE(log.arg <- log) && !isTRUE(log))
     stop("bad input for argument 'log'")
   rm(log)
@@ -8702,7 +8945,8 @@ dmaxwell <- function(x, rate, log = FALSE) {
 
 
 
-pmaxwell <- function(q, rate, lower.tail = TRUE, log.p = FALSE) {
+pmaxwell <-
+  function(q, rate, lower.tail = TRUE, log.p = FALSE) {
   if (!isFALSE(lower.tail) && !isTRUE(lower.tail))
     stop("bad input for argument 'lower.tail'")
 
@@ -8740,7 +8984,8 @@ pmaxwell <- function(q, rate, lower.tail = TRUE, log.p = FALSE) {
 
 
 
-qmaxwell <- function(p, rate, lower.tail = TRUE, log.p = FALSE) {
+qmaxwell <-
+  function(p, rate, lower.tail = TRUE, log.p = FALSE) {
 
   sqrt(2 * qgamma(p = p, 1.5, lower.tail = lower.tail,
                   log.p = log.p) / rate)
@@ -8965,7 +9210,8 @@ rmaxwell <- function(n, rate) {
 
 
 
-dnaka <- function(x, scale = 1, shape, log = FALSE) {
+dnaka <-
+  function(x, scale = 1, shape, log = FALSE) {
   if (!isFALSE(log.arg <- log) && !isTRUE(log))
     stop("bad input for argument 'log'")
   rm(log)
@@ -9029,7 +9275,8 @@ qnaka <- function(p, scale = 1, shape, ...) {
 }  # qnaka
 
 
-rnaka <- function(n, scale = 1, shape, Smallno = 1.0e-6) {
+rnaka <-
+  function(n, scale = 1, shape, Smallno = 1.0e-6) {
 
   use.n <- if ((length.n <- length(n)) > 1) length.n else
            if (!is.Numeric(n, integer.valued = TRUE,
@@ -9295,7 +9542,8 @@ drayleigh <- function(x, scale = 1, log = FALSE) {
 
 
 
- qrayleigh <- function(p, scale = 1,
+ qrayleigh <-
+  function(p, scale = 1,
                        lower.tail = TRUE, log.p = FALSE) {
 
   if (!isFALSE(lower.tail) && !isTRUE(lower.tail))
@@ -9717,14 +9965,16 @@ rparetoIV <-
 
 
 
-dparetoIII <- function(x, location = 0, scale = 1, inequality = 1,
+dparetoIII <-
+  function(x, location = 0, scale = 1, inequality = 1,
                        log = FALSE)
   dparetoIV(x = x, location = location, scale = scale,
             inequality = inequality, shape = 1, log = log)
 
 
 
-pparetoIII <- function(q, location = 0, scale = 1, inequality = 1,
+pparetoIII <-
+  function(q, location = 0, scale = 1, inequality = 1,
                        lower.tail = TRUE, log.p = FALSE)
   pparetoIV(q = q, location = location, scale = scale,
             inequality = inequality, shape = 1,
@@ -9732,7 +9982,8 @@ pparetoIII <- function(q, location = 0, scale = 1, inequality = 1,
 
 
 
-qparetoIII <- function(p, location = 0, scale = 1, inequality = 1,
+qparetoIII <-
+  function(p, location = 0, scale = 1, inequality = 1,
                        lower.tail = TRUE, log.p = FALSE)
   qparetoIV(p = p, location = location, scale = scale,
             inequality = inequality, shape = 1,
@@ -9740,7 +9991,8 @@ qparetoIII <- function(p, location = 0, scale = 1, inequality = 1,
 
 
 
-rparetoIII <- function(n, location = 0, scale = 1, inequality = 1)
+rparetoIII <-
+  function(n, location = 0, scale = 1, inequality = 1)
   rparetoIV(n = n, location= location, scale = scale,
             inequality = inequality, shape = 1)
 
@@ -9753,7 +10005,8 @@ dparetoII <-
 
 
 
-pparetoII <- function(q, location = 0, scale = 1, shape = 1,
+pparetoII <-
+  function(q, location = 0, scale = 1, shape = 1,
                       lower.tail = TRUE, log.p = FALSE)
   pparetoIV(q = q, location = location, scale = scale,
             inequality = 1, shape = shape,
@@ -9761,7 +10014,8 @@ pparetoII <- function(q, location = 0, scale = 1, shape = 1,
 
 
 
-qparetoII <- function(p, location = 0, scale = 1, shape = 1,
+qparetoII <-
+  function(p, location = 0, scale = 1, shape = 1,
                       lower.tail = TRUE, log.p = FALSE)
   qparetoIV(p = p, location = location, scale = scale,
             inequality = 1, shape = shape,
@@ -9769,33 +10023,38 @@ qparetoII <- function(p, location = 0, scale = 1, shape = 1,
 
 
 
-rparetoII <- function(n, location = 0, scale = 1, shape = 1)
+rparetoII <-
+  function(n, location = 0, scale = 1, shape = 1)
   rparetoIV(n = n, location = location, scale = scale,
             inequality = 1, shape = shape)
 
 
 
 
-dparetoI <- function(x, scale = 1, shape = 1, log = FALSE)
+dparetoI <-
+  function(x, scale = 1, shape = 1, log = FALSE)
   dparetoIV(x = x, location = scale, scale = scale, inequality = 1,
             shape = shape, log = log)
 
 
-pparetoI <- function(q, scale = 1, shape = 1,
+pparetoI <-
+  function(q, scale = 1, shape = 1,
                      lower.tail = TRUE, log.p = FALSE)
   pparetoIV(q = q, location = scale, scale = scale, inequality = 1,
             shape = shape,
             lower.tail = lower.tail, log.p = log.p)
 
 
-qparetoI <- function(p, scale = 1, shape = 1,
+qparetoI <-
+  function(p, scale = 1, shape = 1,
                      lower.tail = TRUE, log.p = FALSE)
   qparetoIV(p = p, location = scale, scale = scale, inequality = 1,
             shape = shape,
             lower.tail = lower.tail, log.p = log.p)
 
 
-rparetoI <- function(n, scale = 1, shape = 1)
+rparetoI <-
+  function(n, scale = 1, shape = 1)
   rparetoIV(n = n, location = scale, scale = scale, inequality = 1,
             shape = shape)
 
@@ -10339,7 +10598,8 @@ rparetoI <- function(n, scale = 1, shape = 1)
 
 
 
-dpareto <- function(x, scale = 1, shape, log = FALSE) {
+dpareto <-
+  function(x, scale = 1, shape, log = FALSE) {
   if (!isFALSE(log.arg <- log) && !isTRUE(log))
     stop("bad input for argument 'log'")
   rm(log)
@@ -10361,7 +10621,8 @@ dpareto <- function(x, scale = 1, shape, log = FALSE) {
 
 
 
-ppareto <- function(q, scale = 1, shape,
+ppareto <-
+  function(q, scale = 1, shape,
                     lower.tail = TRUE, log.p = FALSE) {
   if (!isFALSE(lower.tail) && !isTRUE(lower.tail))
     stop("bad input for argument 'lower.tail'")
@@ -10398,7 +10659,8 @@ ppareto <- function(q, scale = 1, shape,
 
 
 
-qpareto <- function(p, scale = 1, shape,
+qpareto <-
+  function(p, scale = 1, shape,
                     lower.tail = TRUE, log.p = FALSE) {
   if (!isFALSE(lower.tail) && !isTRUE(lower.tail))
     stop("bad input for argument 'lower.tail'")
@@ -10438,7 +10700,8 @@ qpareto <- function(p, scale = 1, shape,
 
 
 
-rpareto <- function(n, scale = 1, shape) {
+rpareto <-
+  function(n, scale = 1, shape) {
   ans <- scale / runif(n)^(1/shape)
   ans[scale <= 0] <- NaN
   ans[shape <= 0] <- NaN
@@ -10635,7 +10898,8 @@ ptruncpareto <-
 
 
 
-qtruncpareto <- function(p, lower, upper, shape) {
+qtruncpareto <-
+  function(p, lower, upper, shape) {
   if (!is.Numeric(p, positive = TRUE))
     stop("bad input for argument 'p'")
   if (max(p) >= 1)

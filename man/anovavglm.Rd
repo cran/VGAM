@@ -277,7 +277,7 @@ variables from the latter effect.
 
 }
 
-\examples{
+\examples{\dontrun{
 # Example 1: a proportional odds model fitted to pneumo.
 set.seed(1)
 pneumo <- transform(pneumo, let = log(exposure.time), x3 = runif(8))
@@ -297,7 +297,7 @@ coef(fitlogit)
 anova(fitlogit)
 anova(fitlogit, type = "I")
 anova(fitlogit, type = "III")
-}
+}}
 
 \keyword{htest}
 

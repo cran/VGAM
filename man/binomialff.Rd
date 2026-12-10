@@ -108,8 +108,14 @@ binomialff(link = "logitlink", multiple.responses = FALSE,
   One result from fitting bias reduced binary regression
   is that finite regression coefficients occur when
   the data is separable (see example below).
+
+
+
   Currently \code{\link{hdeff.vglm}} does not work when
   \code{bred = TRUE}.
+  Nor will \code{\link{cops}} or
+  \code{\link{copsd}} work either.
+
 
 
   }
@@ -311,7 +317,7 @@ bdata <- transform(bdata, y1 = ifelse(x2 < threshold, 0, 1))
 fit <- vglm(y1 ~ x2, binomialff(bred = TRUE),
             data = bdata, criter = "coef", trace = TRUE)
 coef(fit, matrix = TRUE)  # Finite!!
-summary(fit, wsdm = TRUE, hdiff = 0.0001)
+summary(fit, wsdm = TRUE)
 
 \dontrun{ plot(depvar(fit) ~ x2, data = bdata, col = "blue", las = 1)
 lines(fitted(fit) ~ x2, data = bdata, col = "orange")

@@ -1,6 +1,5 @@
-# These functions are
-# Copyright (C) 1998-2025 T.W. Yee, University of Auckland.
-# All rights reserved.
+# 1998-2026 T. W. Yee, University of Auckland.
+
 
 
 
@@ -29,14 +28,16 @@ attrassigndefault <- function(mmat, tt) {
 
 
 attrassignlm <- function(object, ...)
-  attrassigndefault(model.matrix(object), object@terms)
+    attrassigndefault(model.matrix(object),
+                      object@terms)
 
 
 
 
 
  vlabel <-
-  function(xn, ncolHlist, M, separator = ":", colon = FALSE) {
+     function(xn, ncolHlist, M,
+              separator = ":", colon = FALSE) {
 
   if (length(xn) != length(ncolHlist))
     stop("length of first two arguments not equal")
@@ -74,7 +75,7 @@ attrassignlm <- function(object, ...)
 
   if (is.numeric(M)) {
     if (M != nrow(Hlist[[1]]))
-      stop("argument 'M' does not match argument 'Hlist'")
+      stop("arg 'M' doesnt match arg 'Hlist'")
   } else {
     M <- nrow(Hlist[[1]])
   }
@@ -99,8 +100,7 @@ attrassignlm <- function(object, ...)
                               drop = FALSE]) != 0
   vecTF1 <- rep_len(FALSE, M)
   vecTF1[linpred.index] <- TRUE
-  X.lm.jay <- x.vlm[vecTF1, vecTF2, drop = FALSE]  # Recycling
-
+  X.lm.jay <- x.vlm[vecTF1, vecTF2, drop = FALSE]
   X.lm.jay
 }  # vlm2lm.model.matrix
 
@@ -135,7 +135,8 @@ attrassignlm <- function(object, ...)
 
   nrow.X.lm <- nrow(x)
   if (all(trivial.constraints(Hlist) == 1)) {
-    X.vlm <- if (M > 1) kronecker(x, diag(M)) else x
+    X.vlm <- if (M > 1)
+               kronecker(x, diag(M)) else x
     ncolHlist <- rep(M, ncol(x))
   } else {
     allB <- matrix(unlist(Hlist), nrow = M)
@@ -156,19 +157,21 @@ attrassignlm <- function(object, ...)
     dn <- labels(x)
     yn <- dn[[1]]
     xn <- dn[[2]]
-    dimnames(X.vlm) <- list(vlabel(yn, rep(M, nrow.X.lm), M),
-                            vlabel(xn, ncolHlist, M))
+  dimnames(X.vlm) <-
+    list(vlabel(yn, rep(M, nrow.X.lm), M),
+         vlabel(xn, ncolHlist, M))
   }  # label.it
 
 
 
   if (assign.attributes) {
-    attr(X.vlm, "contrasts")   <- attr(x, "contrasts")
-    attr(X.vlm, "factors")     <- attr(x, "factors")
-    attr(X.vlm, "formula")     <- attr(x, "formula")
-    attr(X.vlm, "class")       <- attr(x, "class")
-    attr(X.vlm, "order")       <- attr(x, "order")
-    attr(X.vlm, "term.labels") <- attr(x, "term.labels")
+    attr(X.vlm, "contrasts") <- attr(x, "contrasts")
+    attr(X.vlm, "factors")   <- attr(x, "factors")
+    attr(X.vlm, "formula")   <- attr(x, "formula")
+    attr(X.vlm, "class")     <- attr(x, "class")
+    attr(X.vlm, "order")     <- attr(x, "order")
+    attr(X.vlm, "term.labels") <-
+        attr(x, "term.labels")
 
     orig.assign.lm <- attr(x, "orig.assign.lm")  # NULL if x = F
     nasgn <- oasgn <- attr(x, "assign")
@@ -223,11 +226,13 @@ attrassignlm <- function(object, ...)
   for (ii in seq_along(xij)) {
     form.xij <- xij[[ii]]
     if (length(form.xij) != 3)
-      stop("xij[[", ii, "]] is not a formula with a response")
+      stop("xij[[", ii,
+           "]] is not a formula with a response")
     tform.xij <- terms(form.xij)
     aterm.form <- attr(tform.xij, "term.labels")
     if (length(aterm.form) != M)
-      stop("xij[[", ii, "]] does not contain ", M, " terms")
+      stop("xij[[", ii,
+           "]] does not contain ", M, " terms")
 
     name.term.y <- as.character(form.xij)[2]
     cols.X.vlm <- at.vlmx[[name.term.y]]  # May be > 1 in length.
@@ -239,7 +244,8 @@ attrassignlm <- function(object, ...)
       for (sss in 1:M) {
         x.name.term.2 <- aterm.form[sss]
         one.such.term <- at.Xm2[[x.name.term.2]]
-        use.cols.Xm2 <- c(use.cols.Xm2, one.such.term[bbb])
+        use.cols.Xm2 <- c(use.cols.Xm2,
+                          one.such.term[bbb])
       } # End of sss
 
       allXk <- Xm2[, use.cols.Xm2, drop = FALSE]
@@ -623,7 +629,7 @@ depvar.vlm <-
            type = c("lm", "lm2"),
            drop = FALSE,
            muxypw = FALSE,
-           roundmux = TRUE,
+           roundmux = FALSE,
            ...) {
   type <- match.arg(type, c("lm", "lm2"))[1]
   ans <- if (type == "lm") object@y else object@Ym2
@@ -837,7 +843,7 @@ hatplot.vlm <-
   }
 
   if (!is.matrix(hatval))
-    stop("argument 'model' seems not a vglm() object or a matrix")
+    stop("'model' seems not a vglm() object or a matrix")
 
   ncol.X.vlm <- attr(hatval, "ncol.X.vlm")
   M <- attr(hatval, "M")
@@ -857,11 +863,12 @@ hatplot.vlm <-
   if (is.null(ylim))
     ylim <- c(0, max(hatval))
   for (jay in 1:M) {
-    plot(hatval[, jay], type = "n", main = predictors.names[jay],
-         ylim = ylim, xlab = xlab, ylab = ylab,
-         ...)
+    plot(hatval[, jay], type = "n", ylim = ylim, 
+         main = predictors.names[jay],
+         xlab = xlab, ylab = ylab, ...)
     points(1:N, hatval[, jay], ...)
-    abline(h = multiplier * ncol.X.vlm / (N * M), lty = lty, ...)
+    abline(h = multiplier * ncol.X.vlm / (N * M),
+           lty = lty, ...)
   }
 }  # hatplot.vlm
 
@@ -897,7 +904,7 @@ setMethod("hatplot",  "rcim", function(model, ...)
 
 
 
-dfbetavlm <-
+ dfbetavlm <-
   function(model,
            maxit.new = 1,
            trace.new = FALSE,
@@ -905,7 +912,7 @@ dfbetavlm <-
            ...) {
 
   if (!is(model, "vlm"))
-    stop("argument 'model' does not seem to be a vglm() object")
+    stop("'model' doesnt seem to be a vglm object")
 
   n.lm <- nobs(model, type = "lm")
   X.lm <- model.matrix(model, type = "lm")
@@ -918,8 +925,9 @@ dfbetavlm <-
   pweights <- weights(model, type = "prior")
   orig.w <- if (is.numeric(model@extra$orig.w))
               model@extra$orig.w else 1
-  y.integer <- if (is.logical(model@extra$y.integer))
-                 model@extra$y.integer else FALSE
+  y.integer <-
+    if (is.logical(model@extra$y.integer))
+        model@extra$y.integer else FALSE
   coef.model <- coef(model)
 
 
@@ -945,12 +953,13 @@ dfbetavlm <-
                 orig.w
     w.orig[ii] <- w.orig[ii] * smallno  # Relative
 
-    fit <- vglm.fit(x = X.lm,
-                X.vlm.arg = X.vlm,  # Should be more efficient
-                y = if (y.integer)
-                round(depvar(model) * c(pweights) / c(orig.w)) else
-                     (depvar(model) * c(pweights) / c(orig.w)),
-                w = w.orig,  # Set to zero so that it is 'deleted'.
+    fit <-
+      vglm.fit(x = X.lm,
+           X.vlm.arg = X.vlm,  # Should be more efficient
+               y = if (y.integer)
+               round(depvar(model) * c(pweights) / c(orig.w)) else
+                    (depvar(model) * c(pweights) / c(orig.w)),
+               w = w.orig,  # Set to 0 so its 'deleted'.
                 Xm2 = NULL, Ym2 = NULL,
                 etastart = etastart,  # coefstart = NULL,
                 offset = offset,
@@ -958,7 +967,7 @@ dfbetavlm <-
                 control = new.control,
              criterion =  new.control$criterion,  # "coefficients",
                 qr.arg = FALSE,
-                constraints = constraints(model, type = "term"),
+      constraints = constraints(model, type = "term"),
                 extra = model@extra,
                 Terms = Terms.zz,
                 function.name = "vglm")
@@ -967,7 +976,8 @@ dfbetavlm <-
   }
 
 
-  dimnames(dfbeta) <- list(rownames(X.lm), names(coef.model))
+  dimnames(dfbeta) <- list(rownames(X.lm),
+                           names(coef.model))
   dfbeta
 }  # dfbetavlm
 

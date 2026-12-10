@@ -184,6 +184,7 @@ confint(vglm.D93) - confint(glm.D93)    # Should be all 0s
 confint(vglm.D93) - confint.default(glm.D93)  # based on asympt. normality
 
 # Example 2: simulated negative binomial data with multiple responses
+\dontrun{
 ndata <- data.frame(x2 = runif(nn <- 100))
 ndata <- transform(ndata, y1 = rnbinom(nn, mu = exp(3+x2), size = exp(1)),
                           y2 = rnbinom(nn, mu = exp(2-x2), size = exp(0)))
@@ -192,13 +193,12 @@ coef(fit1)
 coef(fit1, matrix = TRUE)
 confint(fit1)
 confint(fit1, "x2:1")  #  This might be improved to "x2" some day...
-\dontrun{
 confint(fit1, method = "profile")  # Computationally expensive
 confint(fit1, "x2:1", method = "profile", trace = FALSE)
-}
 
 fit2 <- rrvglm(y1 ~ x2, negbinomial(zero = NULL), data = ndata)
 confint(as(fit2, "vglm"))  # Too narrow (SEs are biased downwards)
+}
 }
 \keyword{models}
 \keyword{regression}

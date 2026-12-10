@@ -8,7 +8,8 @@
 
 }
 \usage{
-A1A2A3(link = "logitlink", inbreeding = FALSE, ip1 = NULL, ip2 = NULL, iF = NULL)
+A1A2A3(link = "logitlink", inbreeding = FALSE, ip1 = NULL, 
+       ip2 = NULL, iF = NULL)
 }
 %- maybe also 'usage' for other objects documented here.
 \arguments{

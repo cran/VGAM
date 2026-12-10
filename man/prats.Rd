@@ -78,7 +78,8 @@ data(prats)
 }
 \seealso{
   \code{\link[VGAM]{betabinomial}},
-  \code{\link[VGAM]{betabinomialff}}.
+  \code{\link[VGAM]{betabinomialff}},
+  \code{\link[VGAM]{lirat}}.
 
 
 }

@@ -198,13 +198,18 @@ two linear predictors.
 
 
 
-Yee, T. W., Frigau, L. and Ma, C. (2024).
+Yee, T. W., Frigau, L. and Ma, C. (2025).
 Heaping and seeping,
 GAITD regression and
-doubly constrained reduced rank vector
-generalized linear models,
+doubly constrained reduced-rank vector
+generalized linear models
 in smoking studies.
-\emph{In preparation}.
+\emph{Annals of Applied Statistics},
+\bold{19}, 3045--3070.
+
+ % fyi, its issue 4.
+
+
 
 
 

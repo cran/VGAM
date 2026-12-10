@@ -7,8 +7,9 @@
 %- Also NEED an '\alias' for EACH other topic documented here.
 \title{ Zero-Altered Binomial Distribution }
 \description{
-  Density, distribution function, quantile function and random
-  generation for the zero-altered binomial distribution with
+  Density, distribution function, quantile
+  function and random generation for the
+  zero-altered binomial distribution with
   parameter \code{pobs0}.
 
 }
@@ -23,25 +24,28 @@ rzabinom(n, size, prob, pobs0 = 0)
   \item{x, q}{vector of quantiles.}
   \item{p}{vector of probabilities.}
   \item{n}{number of observations.
-  If \code{length(n) > 1} then the length is taken to be the
-  number required.
+  If \code{length(n) > 1} then the length is
+  taken to be the number required.
 
   }
   \item{size, prob, log}{
-  Parameters from the ordinary binomial distribution
-  (see \code{\link[stats:Binomial]{dbinom}}).
+  Parameters from the ordinary
+  binomial distribution (see
+  \code{\link[stats:Binomial]{dbinom}}).
 
   }
   \item{pobs0}{
-  Probability of (an observed) zero, called \eqn{pobs0}.
-  The default value of \code{pobs0 = 0} corresponds
-  to the response having a positive binomial distribution.
+  Probability of (an observed) zero, called
+  \eqn{pobs0}.  The default value of \code{pobs0
+  = 0} corresponds to the response having a
+  positive binomial distribution.
 
   }
 }
 \details{
-  The probability function of \eqn{Y} is 0 with probability
-  \code{pobs0}, else a positive binomial(size, prob) distribution.
+  The probability function of \eqn{Y} is 0 with
+  probability \code{pobs0}, else a positive
+  binomial(size, prob) distribution.
 
 
 }
@@ -56,8 +60,9 @@ rzabinom(n, size, prob, pobs0 = 0)
 %\references{ }
 \author{ T. W. Yee }
 \note{
-    The argument \code{pobs0} is recycled to the required length,
-    and must have values which lie in the interval \eqn{[0,1]}.
+    The argument \code{pobs0} is recycled to
+    the required length, and must have values
+    which lie in the interval \eqn{[0,1]}.
 
 
 }

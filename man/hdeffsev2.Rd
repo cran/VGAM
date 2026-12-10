@@ -101,7 +101,8 @@ hdeffsev2(x, y, dy, ddy, allofit = FALSE, ndepends = FALSE,
 
   }
   \item{tol0}{
-    Numeric. Any estimate whose absolute value is less than
+    Numeric.
+    Any estimate whose absolute value is less than
     \code{tol0} is assigned the first value of
     the argument \code{severity.table}, i.e., none.
     This is to handle a singularity at the origin:
@@ -112,7 +113,7 @@ hdeffsev2(x, y, dy, ddy, allofit = FALSE, ndepends = FALSE,
   \emph{Note: The function
     \code{hdeffsev0}
     has a bug or two in it but
-    they should be fixed later this year (2025).
+    they should be fixed later this year (2026).
     Instead, \code{\link{hdeffsev}}
     is recommended.
   }
@@ -122,7 +123,8 @@ hdeffsev2(x, y, dy, ddy, allofit = FALSE, ndepends = FALSE,
  
   Function \code{hdeffsev0} is currently rough-and-ready.
   It is possible to use the first two derivatives obtained
-  from \code{\link{hdeff}} to categorize the severity of the
+  from \code{\link{hdeff}} to categorize the severity
+  of the
   the Hauck-Donner effect (HDE).
   It is effectively assumed that, starting at
   the origin
@@ -143,8 +145,10 @@ hdeffsev2(x, y, dy, ddy, allofit = FALSE, ndepends = FALSE,
 
 
   For \code{"Weak"} the estimate lies on the
-  concave part of the curve but the Wald statistic is still
-  increasing as estimate gets away from 0, hence it is only
+  concave part of the curve but the Wald statistic
+  is still
+  increasing as estimate gets away from 0,
+  hence it is only
   a mild form of the HDE.
 
 
@@ -154,9 +158,12 @@ hdeffsev2(x, y, dy, ddy, allofit = FALSE, ndepends = FALSE,
 
 
 
-% For \code{"faint"} and \code{"weak"} the estimate lies on the
-% concave part of the curve but the Wald statistic is still
-% increasing as estimate gets away from 0, hence it is only
+% For \code{"faint"} and \code{"weak"}
+% the estimate lies on the
+% concave part of the curve but the Wald
+% statistic is still
+% increasing as estimate gets away from 0,
+% hence it is only
 % a mild HDE.
 
 
@@ -186,7 +193,8 @@ and \code{"Extreme"}
   If \code{allofit = TRUE} then Yee (2022) gives details
   about some of the other list components,
   e.g., a quantity called
-  \code{zeta} is the normal line projected onto the x-axis,
+  \code{zeta} is the normal line projected onto
+  the x-axis,
   and its first derivative gives additional
   information about the position
   of the estimate along the curve.
@@ -200,7 +208,8 @@ and \code{"Extreme"}
 
 Yee, T. W. (2022).
 On the Hauck-Donner effect in Wald tests:
-Detection, tipping points and parameter space characterization,
+Detection, tipping points and parameter space
+characterization,
 \emph{Journal of the American Statistical Association},
 \bold{117}, 1763--1774.
 \doi{10.1080/01621459.2021.1886936}.
@@ -235,7 +244,8 @@ on \code{wsdm(vglmfit)}.
 }
 
 \note{
-  These functions are likely to change in the short future
+  These functions are likely to change in the
+  short future
   because it is experimental and far from complete.
   Improvements are intended.
 

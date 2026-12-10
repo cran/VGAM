@@ -1,6 +1,5 @@
-# These functions are
-# Copyright (C) 1998-2025 T.W. Yee, University of Auckland.
-# All rights reserved.
+# 1998-2026 T. W. Yee, University of Auckland.
+
 
 
 
@@ -4552,11 +4551,12 @@ rzeta <- function(n, shape) {
  zetaff <-
   function(lshape = "loglink",
            ishape = NULL,
-           gshape = 1 + exp(-seq(7)),
+           gshape = seq(0.9, 2, len = 4),
            zero = NULL) {
 
 
-  if (length(ishape) && !is.Numeric(ishape, positive = TRUE))
+  if (length(ishape) &&
+      !is.Numeric(ishape, positive = TRUE))
     stop("argument 'ishape' must be > 0")
 
   if (is.character(lshape))
@@ -4572,8 +4572,9 @@ rzeta <- function(n, shape) {
     "shape>0, y = 1, 2,..\n\n",
     "Link:    ",
     namesof("shape", lshape, earg = eshape), "\n\n",
-    "Mean:     zeta(shape) / zeta(shape+1), provided shape>1\n",
-    "Variance: zeta(shape-1) / zeta(shape+1) - mean^2, if shape>2"),
+    "Mean:     zeta(shape) / zeta(shape+1), if shape>1\n",
+    "Variance: zeta(shape-1) / zeta(shape+1) - mean^2",
+    ", if shape>2"),
   infos = eval(substitute(function(...) {
     list(M1 = 1,
          Q1 = 1,
@@ -4582,8 +4583,9 @@ rzeta <- function(n, shape) {
          parameters.names = "shape",
          zero = .zero ,
          lshape = .lshape )
-  }, list( .lshape = lshape,
-           .zero = zero ))),
+  },
+  list( .lshape = lshape,
+        .zero = zero ))),
 
   rqresslot = eval(substitute(
     function(mu, y, w, eta, extra = NULL) {
@@ -4592,7 +4594,8 @@ rzeta <- function(n, shape) {
     qnorm(runif(length(y),
                 pzeta(y - 1, Shape),
                 pzeta(y    , Shape)))
-  }, list( .lshape = lshape, .eshape = eshape ))),
+  },
+  list( .lshape = lshape, .eshape = eshape ))),
 
   initialize = eval(substitute(expression({
 
@@ -4609,10 +4612,10 @@ rzeta <- function(n, shape) {
     y <- temp5$y
 
 
-    ncoly <- ncol(y)
-    mynames1 <- param.names("shape", ncoly, skip1 = TRUE)
+    ncoly <- ncol(y); T <- TRUE; F <- FALSE
+    mynames1 <- param.names("shape", ncoly, skip1 = T)
     predictors.names <-
-      namesof(mynames1, .lshape , earg = .eshape , tag = FALSE)
+      namesof(mynames1, .lshape , .eshape , tag = FALSE)
 
     M1 <- 1
     extra$ncoly <- ncoly
@@ -4620,29 +4623,32 @@ rzeta <- function(n, shape) {
     M <- M1 * ncoly
 
 
-    if (!length(etastart)) {
-      zetaff.Loglikfun <- function(shape, y, x, w, extraargs) {
-        sum(c(w) * dzeta(x = y, shape, log = TRUE))
+    if (!length(etastart)) { zetaff.Loglikfun <-
+      function(shape, y, x, w, extraargs) {
+        sum(c(w) * dzeta(y, shape, log = TRUE))
       }
 
 
       gshape <- .gshape
       if (!length( .ishape )) {
-        shape.init <- matrix(NA_real_, n, M, byrow = TRUE)
+        shape.init <- matrix(NA_real_, n, M, byrow = T)
         for (jay in 1:ncoly) {
-          shape.init[, jay] <- grid.search(gshape,
-                               objfun = zetaff.Loglikfun,
-                               y = y[, jay], x = x, w = w[, jay])
+            shape.init[, jay] <-
+              grid.search(gshape,
+                          objfun = zetaff.Loglikfun,
+                          y = y[, jay], x = x,
+                          w = w[, jay])
         }
       } else {
-        shape.init <- matrix( .ishape , n, M, byrow = TRUE)
+        shape.init <- matrix( .ishape , n, M, byrow = T)
       }
-      etastart <- theta2eta(shape.init, .lshape , earg = .eshape )
+      etastart <- theta2eta(shape.init,.lshape, .eshape )
     }
-  }), list( .lshape = lshape, .eshape = eshape,
-            .ishape = ishape, .gshape = gshape ))),
+  }),
+  list( .lshape = lshape, .eshape = eshape,
+        .ishape = ishape, .gshape = gshape ))),
   linkinv = eval(substitute(function(eta, extra = NULL) {
-    ans <- pp <- eta2theta(eta, .lshape , earg = .eshape )
+    ans <- pp <- eta2theta(eta, .lshape , .eshape )
     ans[pp > 1] <- zeta(pp[pp > 1]) / zeta(pp[pp > 1] + 1)
     ans[pp <= 1] <- NA
     ans
@@ -4654,10 +4660,11 @@ rzeta <- function(n, shape) {
     misc$earg <- vector("list", M)
     names(misc$earg) <- mynames1
     for (jay in 1:ncoly) {
-      misc$earg[[jay]] <- .eshape
+      misc$earg[[jay]] <- ( .eshape )
     }
 
-  }), list( .lshape = lshape, .eshape = eshape ))),
+  }),
+  list( .lshape = lshape, .eshape = eshape ))),
   loglikelihood = eval(substitute(
     function(mu, y, w, residuals = FALSE,
              eta, extra = NULL, summation = TRUE) {
@@ -4665,31 +4672,34 @@ rzeta <- function(n, shape) {
     if (residuals) {
       stop("loglikelihood residuals not implemented yet")
     } else {
-      ll.elts <- c(w) * dzeta(x = y, shape, log = TRUE)
+      ll.elts <- c(w) * dzeta(y, shape, log = TRUE)
       if (summation) {
         sum(ll.elts)
       } else {
         ll.elts
       }
     }
-  }, list( .lshape = lshape, .eshape = eshape ))),
+  },
+  list( .lshape = lshape, .eshape = eshape ))),
   vfamily = c("zetaff"),
 
 
   hadof = eval(substitute(
   function(eta, extra = list(), deriv = 1,
            linpred.index = 1, w = 1,
-           dim.wz = c(NROW(eta), NCOL(eta) * (NCOL(eta)+1)/2),
+           dim.wz = c(NROW(eta),
+                      NCOL(eta) * (NCOL(eta)+1)/2),
            ...) {
     shape <- eta2theta(eta, .lshape , earg = .eshape )
-    fred0 <- zeta(shape+1)
-    fred1 <- zeta(shape+1, deriv = 1)
-    fred2 <- zeta(shape+1, deriv = 2)
+    fred0 <- zeta(shape + 1)
+    fred1 <- zeta(shape + 1, deriv = 1)
+    fred2 <- zeta(shape + 1, deriv = 2)
 
     ans <- c(w) *
     switch(as.character(deriv),
            "0" = fred2 / fred0 - (fred1/fred0)^2,
-           "1" = (zeta(shape + 1, deriv = 3) -  # Curr. unavailable
+           "1" = (zeta(shape + 1,
+                       deriv = 3) -  # Curr. unavailable
             fred2 * fred1 / fred0) / fred0 -
             2 * (fred1 / fred0) * (
             fred2 /fred0 - (fred1/fred0)^2),
@@ -4698,7 +4708,8 @@ rzeta <- function(n, shape) {
            stop("argument 'deriv' must be 0, 1, 2 or 3"))
     if (deriv == 0) ans else
       retain.col(ans, linpred.index)  # Since M1 = 1
-  }, list( .lshape = lshape, .eshape = eshape ))),
+  },
+  list( .lshape = lshape, .eshape = eshape ))),
 
 
 
@@ -4706,24 +4717,26 @@ rzeta <- function(n, shape) {
     shape <- eta2theta(eta, .lshape , earg = .eshape )
     okay1 <- all(is.finite(shape)) && all(0 < shape)
     okay1
-  }, list( .lshape = lshape, .eshape = eshape ))),
+  },
+  list( .lshape = lshape, .eshape = eshape ))),
   deriv = eval(substitute(expression({
     shape <- eta2theta(eta, .lshape , earg = .eshape )
 
     fred0 <- zeta(shape + 1)
     fred1 <- zeta(shape + 1, deriv = 1)
     dl.dshape <- -log(y) - fred1 / fred0
-    dshape.deta <- dtheta.deta(shape, .lshape , earg = .eshape )
+    dshape.deta <- dtheta.deta(shape, .lshape , .eshape )
     c(w) * dl.dshape * dshape.deta
   }), list( .lshape = lshape, .eshape = eshape ))),
   weight = expression({
     NOS <- NCOL(y)
     ned2l.dshape2 <- zeta(shape + 1, deriv = 2) / fred0 -
-                     (fred1 / fred0)^2
+        (fred1 / fred0)^2
     wz <- ned2l.dshape2 * dshape.deta^2
     w.wz.merge(w = w, wz = wz, n = n, M = M, ndepy = NOS)
   }))
 }  # zetaff
+
 
 
 

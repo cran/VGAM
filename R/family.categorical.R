@@ -1,6 +1,5 @@
-# These functions are
-# Copyright (C) 1998-2025 T.W. Yee, University of Auckland.
-# All rights reserved.
+# 1998-2026 T. W. Yee, University of Auckland.
+
 
 
 
@@ -210,6 +209,12 @@ CM.symm1 <-
 
 
 
+
+
+
+
+ multinomial1 <- function(...)
+    multinomial(refLevel = 1, ...)
 
 
 
@@ -4543,7 +4548,7 @@ setMethod("margeffS4VGAM",  signature(VGAMff = "sratio"),
 
   if (any(vfamily == "acat")) {
     if (!all(object@misc$link == "loglink"))
-      stop("currently only the 'loglink' link is supported")
+      stop("currently only 'loglink' is supported")
 
 
   acat.derivs <- function(jay, tee,
@@ -5165,7 +5170,8 @@ ordsup.vglm <-
 
       
 
-  gamma <- gamma.fun(cobj, is.binary, vfam, reverse, linkfns)
+  gamma <- gamma.fun(cobj, is.binary, vfam,
+                     reverse, linkfns)
   Delta <- 2 * gamma - 1
 
       

@@ -14,6 +14,8 @@
 genpoisson1(lmeanpar = "loglink", ldispind = "logloglink",
      parallel = FALSE, zero = "dispind",
      vfl = FALSE, Form2 = NULL,
+     eq.1 = FALSE, eq.2 = FALSE,
+     pvector = NULL, rescale.p = FALSE, 
      imeanpar = NULL, idispind = NULL, imethod = c(1, 1),
      ishrinkage = 0.95, gdispind = exp(1:4 / 2))
 }
@@ -44,8 +46,27 @@ genpoisson1(lmeanpar = "loglink", ldispind = "logloglink",
     See \code{\link{CommonVGAMffArguments}}
     for information.
 
+}
+\item{eq.1, eq.2}{Logical.
+  Ignore this for now.
 
+% Are the first two parameters constrained to be equal,
+% over all the responses?
+% See \code{\link{CommonVGAMffArguments}}
+% for information.
 
+  
+  }
+\item{pvector, rescale.p}{Numeric and logical.
+  The equivalent of \code{p} and \code{rescale.p} in
+  \code{\link[stats:chisq.test]{chisq.test}}.
+    Here, \code{pvector}
+    must be of the correct length (the number of
+    columns of the response matrix).
+    It only makes sense to use \code{pvector} when
+    \code{eq.1 = TRUE}.
+
+  
   }
 
   \item{imeanpar, idispind}{
@@ -157,6 +178,7 @@ quasi-Poisson.
   \code{\link{genpoisson2}},
   \code{\link{poissonff}},
   \code{\link{negbinomial}},
+  \code{\link{lr.test}},
   \code{\link[stats]{Poisson}},
   \code{\link[stats]{quasipoisson}}.
 

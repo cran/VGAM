@@ -1,6 +1,5 @@
-# These functions are
-# Copyright (C) 1998-2025 T.W. Yee, University of Auckland.
-# All rights reserved.
+# 1998-2026 T. W. Yee, University of Auckland.
+
 
 
 
@@ -790,6 +789,99 @@ care.exp2 <- function(x) {
   }
 }  # loglogloglink
 
+
+
+
+
+
+
+
+
+
+    
+ nonclogloglink <-
+ lognegloglink <-
+  function(theta,
+           bvalue = NULL,  # .Machine$double.eps
+           inverse = FALSE, deriv = 0,
+           short = TRUE, tag = FALSE) {
+  if (is.character(theta)) {
+    string <- if (short)
+        paste0("lognegloglink(", theta, ")") else
+        paste0("log(-log(",
+              as.char.expression(theta), "))")
+    if (tag) string <-
+      paste("Log-negative-log:", string)
+    return(string)
+  }
+
+  if (!inverse && length(bvalue)) {
+    theta[theta <= 0.0] <- bvalue
+    theta[theta >= 1.0] <- 1.0 - bvalue
+  }
+
+  if (inverse) {
+    switch(as.character(deriv),
+    "0" = { exp(-exp(theta)) },
+    "1" = {
+        ans5 <- (theta) * log(theta)
+        ans5[theta == 1] <- 0  # 20261123; limit
+        ans5
+    },
+    "2" = {
+        junk <- log(theta)
+        ans6 <- (theta) * (1 + junk) * junk
+        ans6[theta == 1] <- 0  # 20261123; limit
+        ans6
+     },
+     "3" = {
+         junk <- log(theta)
+         Junk2 <- (theta) * junk
+         ans7 <- +Junk2 * (Junk2 / (theta) +
+                           (1 + junk)^2)
+         ans7[theta == 1] <- 0  # 20261123; limit
+         ans7
+      },
+      stop("argument 'deriv' unmatched"))
+  } else {
+    switch(as.character(deriv),
+    "0" = log(-log(theta)),
+    "1" = {
+        ans5 <- 1 / (theta * log(theta))
+        ans5[theta == 1] <- Inf  # 20261123; limit
+        ans5
+    },
+    "2" = {
+        junk <- log(theta)
+        ans6 <- -(1 + junk) / ((theta) * junk)^2
+        ans6[theta == 1] <- Inf  # 20261123; limit
+        ans6
+     },
+    "3" = {
+        junk <- log(theta)
+        Junk3 <- (theta) * junk
+        ans7 <- (1 / (theta) -
+                2 * (1 + junk)^2 / Junk3) / Junk3^2
+        ans7 <- -ans7
+        ans7[theta == 1] <- Inf  # 20261123; limit
+        ans7
+     },
+     stop("argument 'deriv' unmatched"))
+  }
+}  # lognegloglink
+
+
+
+
+ nonclogloglink <-
+  function(theta,
+           bvalue = NULL,  # .Machine$double.eps
+           inverse = FALSE, deriv = 0,
+           short = TRUE, tag = FALSE)
+    lognegloglink(theta = theta,
+                  bvalue = bvalue,
+           inverse = inverse, deriv = deriv,
+           short = short, tag = tag)
 
 
 
@@ -2540,6 +2632,94 @@ ewalogitmix <-
       stop("argument 'deriv' unmatched"))
   }
 }  # alogitlink
+
+
+
+
+    
+ zeta1link <-
+  function(theta,
+           bvalue = NULL,  # .Machine$double.eps
+           inverse = FALSE, deriv = 0,
+           short = TRUE, tag = FALSE) {
+  if (is.character(theta)) {
+    string <- if (short)
+        paste0("zeta1link(", theta, ")") else
+        paste0("log(zeta(1 / (",
+               as.char.expression(theta),
+               "), inv = TRUE) - 1))")
+    if (tag) string <-
+      paste("Zeta:", string)
+    return(string)
+  }
+
+  if (!inverse && length(bvalue)) {
+    theta[theta <= 0.0] <- bvalue
+    theta[theta >= 1.0] <- 1.0 - bvalue
+  }
+
+  if (inverse) {
+    switch(as.character(deriv),
+    "0" = { 1 / zeta(1 + exp(theta)) },
+    "1" = {
+        tmp2 <- zeta(1 / theta, inverse = TRUE)
+        ans5 <- -((tmp2 - 1) *
+           zeta(tmp2, deriv = 1) * theta ** 2)
+        ans5
+    },
+    "2" = {
+        stop("incomplete")
+        ans6 = pi
+        ans6
+     },
+     "3" = {
+        stop("incomplete")
+         junk <- log(theta)
+         ans7 = pi
+         ans7
+      },
+      stop("argument 'deriv' unmatched"))
+  } else {
+    switch(as.character(deriv),
+    "0" = log(zeta(1 / theta, inverse = TRUE) - 1),
+    "1" = {
+        tmp2 <- zeta(1 / theta, inverse = TRUE)
+        ans5 <- -1 / ((tmp2 - 1) *
+           zeta(tmp2, deriv = 1) * theta ** 2)
+        ans5
+    },
+    "2" = {
+        stop("incomplete")
+        junk <- log(theta)
+        ans6
+     },
+    "3" = {
+        stop("incomplete")
+        junk <- log(theta)
+        ans7
+     },
+     stop("argument 'deriv' unmatched"))
+  }
+}  # zeta1link
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

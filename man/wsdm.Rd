@@ -1,7 +1,7 @@
 \name{wsdm}
 \alias{wsdm}
-%- Also NEED an '\alias' for EACH other topic documented here.
-\title{ The WSDM Function}
+%- AlsoNEED an '\alias' for EACH other topic docted here.
+\title{ The WSDM}
 \description{
   Computes the
   WSDM statistic for each regression
@@ -10,11 +10,11 @@
 
 }
 \usage{
-wsdm(object, hdiff = 0.005, retry = TRUE, mux.hdiff = 1,
-     maxderiv = 5, theta0 = 0, use.hdeff = FALSE,
+wsdm(object, hstep = 0.1, retry = FALSE, mux.hstep = 1,
+     maxderiv = 8, stencil9 = TRUE, theta0 = 0, use.hdeff = FALSE,
      doffset = NULL, subset = NULL,
-     derivs.out = FALSE, fixed.hdiff = TRUE,
-     eps.wsdm = 0.15, Mux.div = 3, warn.retry = TRUE,
+     derivs.out = FALSE, fixed.hstep = TRUE,
+     eps.wsdm = 0.15, Mux.div = 2, warn.retry = TRUE,
      with1 = TRUE, \dots)
 }
 \arguments{
@@ -22,18 +22,18 @@ wsdm(object, hdiff = 0.005, retry = TRUE, mux.hdiff = 1,
   A fitted \code{\link{vglm}} object.
 
   }
-  \item{hdiff}{
+  \item{hstep}{
   Numeric;
-  the difference \eqn{h} used for the (original)
+  the step \eqn{h} used for the (original)
   finite difference approximations to the
   derivatives of the signed Wald statistics.
   Required to be positive and of unit length.
   For example,
   \eqn{f'(x) = [f(x+h)-f(x)]/h + O(h)} is used.
   If \code{NA}s are returned then increasing
-  \code{hdiff} is often better than decreasing it.
-  And \code{hdiff} can be changed via
-  \code{mux.hdiff}.
+  \code{hstep} is often better than decreasing it.
+  And \code{hstep} can be changed via
+  \code{mux.hstep}.
   See also \code{retry}, \code{eps.wsdm} and
   \code{Mux.div}.
 
@@ -41,35 +41,35 @@ wsdm(object, hdiff = 0.005, retry = TRUE, mux.hdiff = 1,
 % Recycled to the required length.
 
 
-% 20241223; hdiff changed from 0.001 to 0.05:
+% 20241223; hstep changed from 0.001 to 0.05:
 % Keyword: hdifftest1.
 
 
   }
   \item{retry}{
-    Logical, compute with two other \code{hdiff}
+    Logical, compute with two other \code{hstep}
     values to check that the finite-difference
     approximations were reasonably accurate?
-    (For example, \code{hdiff} is multiplied and
+    (For example, \code{hstep} is multiplied and
     divided by 3).
     Thus it takes thrice times longer
     to return
     the answer if this is \code{TRUE}.
-    And the original \code{hdiff} is used for the
+    And the original \code{hstep} is used for the
     vector returned.
     If the absolute change is more than
     \code{eps.wsdm} then a warning is given.
 
 
   }
-  \item{mux.hdiff}{
+  \item{mux.hstep}{
   Numeric, positive and of unit length;
   multiplier for \eqn{h}, i.e.,
-  relative to \code{hdiff}.
+  relative to \code{hstep}.
   It is sometimes easier specifying this
   multiplier, instead of the actual value
-  of \code{hdiff}.  So \code{mux.hdiff = 2}
-  will double \code{hdiff}, etc.
+  of \code{hstep}.  So \code{mux.hstep = 2}
+  will double \code{hstep}, etc.
 
 
   }
@@ -95,6 +95,17 @@ wsdm(object, hdiff = 0.005, retry = TRUE, mux.hdiff = 1,
 
     
 
+
+  }
+  \item{stencil9}{
+    Logical, use the 9-stencil central finite
+    difference formulas to estimate derivatives 0 to 8?
+    Currently there is no other choice so it's best
+    to leave this argument alone.
+
+
+%   of the signed Wald statistic?
+
   }
   \item{use.hdeff}{
     Logical, use \code{\link{hdeff}}?
@@ -117,9 +128,9 @@ wsdm(object, hdiff = 0.005, retry = TRUE, mux.hdiff = 1,
   In particular, logistic regression has been
   internally set up so that
   \code{doffset = c(2.399, 1.667, 2.178, 1.680, 2.2405)}
-  hence the WSDM function has continuous
-  first derivatives everywhere except at the
-  origin.
+  hence the WSDM (function)
+  has continuous first derivatives everywhere
+  except at the origin.
 
 
 % \code{doffset = c(2.399, 1.667, 2.178, 1.680, 2.2405, 1.7229)}
@@ -145,9 +156,9 @@ wsdm(object, hdiff = 0.005, retry = TRUE, mux.hdiff = 1,
 
 
   }
-  \item{fixed.hdiff}{
+  \item{fixed.hstep}{
     Logical; treat \eqn{h} as fixed?
-    If \code{FALSE} then \code{hdiff} is
+    If \code{FALSE} then \code{hstep} is
     multiplied by \code{coef(object)} so that
     \eqn{h} is more relative than absolute.
 
@@ -169,13 +180,21 @@ wsdm(object, hdiff = 0.005, retry = TRUE, mux.hdiff = 1,
   \item{Mux.div}{
     Numeric (\eqn{>1} and scalar), for
     perturbing \eqn{h}.
-     If \code{retry} then \code{hdiff} is both
+     If \code{retry} then \code{hstep} is both
      multiplied and divided by \code{Mux.div}
      to give two separate step-sizes to compute
      the finite-difference approximations.
      Then a comparison involving \code{eps.wsdm}
      is performed to see if the answers are
      sufficiently similar.
+
+
+   The value 2 means that Richardson extrapolation
+   could be used to obtain more accuracy;
+   this is left for a future rainy day.
+
+% zzzz; yettodo: Richardson extrapolation
+   
 
   }
   \item{warn.retry}{
@@ -184,9 +203,10 @@ wsdm(object, hdiff = 0.005, retry = TRUE, mux.hdiff = 1,
     insufficiently similar?
     If \code{FALSE} then no call to
     \code{\link[base]{warning}} will be given.
-    However, see below on
-    the attribute \code{"seems.okay"} attached
-    to the answer.
+
+%   However, see below on
+%   the attribute \code{"seems.okay"} attached
+%   to the answer.
 
 
 
@@ -233,7 +253,7 @@ wsdm(object, hdiff = 0.005, retry = TRUE, mux.hdiff = 1,
 
   
   The WSDM (pronounced \emph{wisdom})
-  and the WSDM function
+  and the WSDM scale
   are invariant to the sample size \eqn{n}
   for intercept-only models under random sampling.
   They are intended to be useful as a
@@ -272,18 +292,21 @@ wsdm(object, hdiff = 0.005, retry = TRUE, mux.hdiff = 1,
 
 }
 \value{
-  By default this function
-  returns the WSDM statistics
-  as a labelled numeric vector with
-  nonnegative values, i.e., with names
+  By default this function returns the WSDM
+  statistics as a labelled numeric vector
+  with nonnegative values, i.e., with names
   \code{names(coef(object))}.
-  The attribute (see \code{\link{attr}})
-  \code{"seems.okay"} will
-  always be attached to the answer and will
-  be \code{FALSE}, \code{TRUE},
-  or \code{NA} or \code{NULL} if uncertain.
-  If \code{FALSE}, retry by changing \code{hdiff}
-  or \code{mux.hdiff}.
+
+
+
+% 20260717; Deprecating this:
+% The attribute (see \code{\link{attr}})
+% \code{"seems.okay"} will
+% always be attached to the answer and will
+% be \code{FALSE}, \code{TRUE},
+% or \code{NA} or \code{NULL} if uncertain.
+% If \code{FALSE}, retry by changing \code{hstep}
+% or \code{mux.hstep}.
 
 
 
@@ -365,13 +388,14 @@ characterization,
 
 
 
+Yee, T. W. (2026).
+The WSDM
+and
+center of the parameter space distance:
+Two diagnostics for logistic
+regression and beyond.
+\emph{Under revision}.
 
-Yee, T. W. (2025).
-Mapping the parameter space with the
-WSDM function:
-A diagnostic for logistic regression and
-beyond.
-\emph{In preparation}.
 
 
 
@@ -408,7 +432,7 @@ beyond.
 
 \note{
   The results can be sensitive to
-  \code{hdiff} so it is recommended that several
+  \code{hstep} so it is recommended that several
   \eqn{h} be tried,
   especially for regression
   coefficients that are near the parameter
@@ -426,10 +450,12 @@ beyond.
 
 }
 \seealso{
+  \code{\link{wsdm3.glm}},
   \code{\link{summaryvglm}},
   \code{\link{hdeffsev}},
   \code{\link{hdeff}},
   \code{\link{cops}},
+  \code{\link{copsd}},
   \code{\link{niters}}.
 
 

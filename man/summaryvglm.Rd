@@ -22,9 +22,9 @@ summaryvglm(object, correlation = FALSE, dispersion = NULL,
      nopredictors = FALSE,
      lrt0.arg = FALSE, score0.arg = FALSE, wald0.arg = FALSE,
      values0 = 0, subset = NULL, omit1s = TRUE,
-     wsdm.arg = FALSE, hdiff = 0.005,
-     retry = TRUE, mux.hdiff = 1, eps.wsdm = 0.15,
-     Mux.div = 3, doffset.wsdm = NULL, ...)
+     wsdm.arg = FALSE, copsd.arg = FALSE, hstep = 0.1,
+     retry = FALSE, mux.hstep = 1, eps.wsdm = 0.15,
+     Mux.div = 2, doffset.wsdm = NULL, ...)
 \method{show}{summary.vglm}(x, digits = max(3L, getOption("digits") - 3L),
      quote = TRUE, prefix = "", presid = length(x@pearson.resid) > 0,
      HDEtest = TRUE, hde.NA = TRUE, threshold.hde = 0.001,
@@ -72,23 +72,24 @@ summaryvglm(object, correlation = FALSE, dispersion = NULL,
   \item{hde.NA}{logical;
     if a test for the Hauck-Donner effect is done
     (for each coefficient)
-    and it is affirmative should that Wald test p-value be replaced by
-    an \code{NA}? 
+    and it is affirmative should that Wald test
+    p-value be replaced by an \code{NA}? 
     The default is to do so.
-    Setting \code{hde.NA = FALSE} will print the p-value even though
-    it will be biased upwards.
+    Setting \code{hde.NA = FALSE} will print the
+    p-value even though it will be biased upwards.
     Also see argument \code{threshold.hde}.
 
 
   }
   \item{threshold.hde}{numeric;
-    used if \code{hde.NA = TRUE} and is present for some coefficients.
-    Only p-values greater than this argument will be replaced by
-    an \code{NA},
-    the reason being that small p-values will already be
-    statistically significant.
-    Hence setting \code{threshold.hde = 0} will print out a \code{NA}
-    if the HDE is present.
+    used if \code{hde.NA = TRUE} and is present
+    for some coefficients.
+    Only p-values greater than this argument will
+    be replaced by an \code{NA},
+    the reason being that small p-values will already
+    be statistically significant.
+    Hence setting \code{threshold.hde = 0} will
+    print out a \code{NA} if the HDE is present.
 
 
 
@@ -105,17 +106,20 @@ summaryvglm(object, correlation = FALSE, dispersion = NULL,
   logical;
   if \code{lrt0.arg = TRUE} then the other
   arguments are passed into \code{\link{lrt.stat.vlm}}
-  and the equivalent of the so-called Wald table is outputted.
+  and the equivalent of the so-called Wald table is
+  outputted.
   Similarly,
   if \code{score0.arg = TRUE} then the other
   arguments are passed into \code{\link{score.stat.vlm}}
-  and the equivalent of the so-called Wald table is outputted.
+  and the equivalent of the so-called Wald table is
+  outputted.
   Similarly,
   if \code{wald0.arg = TRUE} then the other
   arguments are passed into \code{\link{wald.stat.vlm}}
   and the Wald table corresponding to that is outputted.
   See details below.
-  Setting any of these will result in further IRLS iterations being
+  Setting any of these will result in further IRLS
+  iterations being
   performed, therefore may be computationally expensive.
 
 
@@ -132,8 +136,8 @@ summaryvglm(object, correlation = FALSE, dispersion = NULL,
 
   }
   \item{top.half.only}{
-    logical; if \code{TRUE} then only print out the top half
-    of the usual output.
+    logical; if \code{TRUE} then only print out the
+    top half of the usual output.
   Used for P-VGAMs.
 
 
@@ -146,7 +150,7 @@ summaryvglm(object, correlation = FALSE, dispersion = NULL,
     they are printed as a new fifth column.
     Also printed is the \emph{max-WSDM} statistic
     at the bottom.
-    See \code{hdiff} about choosing a suitable
+    See \code{hstep} about choosing a suitable
     \eqn{h}.
     Note that the arguments supplied here is
     a subset of those of \code{\link{wsdm}},
@@ -163,7 +167,18 @@ summaryvglm(object, correlation = FALSE, dispersion = NULL,
 
 
   }
-  \item{hdiff}{
+  \item{copsd.arg}{
+    logical; compute the COPSD statistics?
+    If so, \code{\link{copsd}} is called and
+    they are printed as a new fifth or sixth column.
+    This argument is somewhat similar in
+    spirit to \code{wsdm.arg}.
+
+
+
+  }
+  
+  \item{hstep}{
     numeric; fed into \code{\link{wsdm}}.
  An important argument if \code{wsdm.arg = TRUE}.
  If it is too small or large then the max-WSDM
@@ -184,7 +199,7 @@ summaryvglm(object, correlation = FALSE, dispersion = NULL,
 
 
   }
-  \item{mux.hdiff}{
+  \item{mux.hstep}{
     fed into \code{\link{wsdm}}.
 
 
@@ -247,9 +262,9 @@ distribution is.
 % by the \code{print} method.
 
 
-  Correlations are printed to two decimal places (or symbolically): to
-  see the actual correlations print \code{summary(object)@correlation}
-  directly.
+Correlations are printed to two decimal places
+(or symbolically): to see the actual correlations print
+\code{summary(object)@correlation} directly.
 
 
 
@@ -322,11 +337,14 @@ distribution is.
 
 \section{Warning }{
   Currently the SE column is deleted
-  when \code{lrt0 = TRUE} because SEs are not so meaningful with the LRT.
-  In the future an SE column may be inserted (with \code{NA} values)
+  when \code{lrt0 = TRUE} because SEs are not so
+  meaningful with the LRT.
+  In the future an SE column may be inserted
+  (with \code{NA} values)
   so that it has 4-column output like the other tests.
   In the meantime,
-  the columns of this matrix should be accessed by name and not number.
+  the columns of this matrix should be accessed by
+  name and not number.
 
 
 

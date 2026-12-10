@@ -15,8 +15,8 @@
 }
 \usage{
 weibull.mean(lmean = "loglink", lshape = "loglink",
-     imean = NULL, ishape = NULL, probs.y = c(0.2, 0.5, 0.8),
-     imethod = 1, zero = "shape")
+  imean = NULL, ishape = NULL, probs.y = c(0.2, 0.5, 0.8),
+  imethod = 1, zero = "shape")
 }
 %- maybe also 'usage' for other objects documented here.
 \arguments{
@@ -29,7 +29,8 @@ weibull.mean(lmean = "loglink", lshape = "loglink",
 
   }
   \item{imean, ishape}{
-  Optional initial values for the mean and shape parameters.
+  Optional initial values for the mean and
+  shape parameters.
 
 
   }
@@ -39,29 +40,30 @@ weibull.mean(lmean = "loglink", lshape = "loglink",
   }
 }
 \details{
-  See \code{\link{weibullR}} for most of the details
-  for this family function too.
-  The mean of \eqn{Y}
-  is \eqn{b \, \Gamma(1+ 1/a)}{b * gamma(1+ 1/a)}
-  (returned as the fitted values),
-  and this is the first parameter (a \code{\link{loglink}}
-  link is the default because it is positive).
-  The other parameter is the positive shape paramter \eqn{a},
-  also having a default \code{\link{loglink}} link.
+  See \code{\link{weibullR}} for most of the
+  details for this family function too.  The
+  mean of \eqn{Y} is \eqn{b \, \Gamma(1+ 1/a)}{b
+  * gamma(1+ 1/a)} (returned as the fitted
+  values), and this is the first parameter
+  (a \code{\link{loglink}} link is the default
+  because it is positive).  The other parameter
+  is the positive shape paramter \eqn{a}, also
+  having a default \code{\link{loglink}} link.
 
 
-  This \pkg{VGAM} family function currently does not handle
-  censored data.
-  Fisher scoring is used to estimate the two parameters.
-  Although the expected information matrices used here
-  are valid in all regions of the parameter space,
-  the regularity conditions for maximum
-  likelihood estimation are satisfied only if \eqn{a>2}
-  (according to Kleiber and Kotz (2003)).
-  If this is violated then a warning message is issued.
-  One can enforce \eqn{a>2} by
-  choosing \code{lshape = logofflink(offset = -2)}.
-  Common values of the shape parameter lie between 0.5 and 3.5.
+  This \pkg{VGAM} family function currently does
+  not handle censored data.  Fisher scoring is
+  used to estimate the two parameters.  Although
+  the expected information matrices used here
+  are valid in all regions of the parameter
+  space, the regularity conditions for maximum
+  likelihood estimation are satisfied only
+  if \eqn{a>2} (according to Kleiber and Kotz
+  (2003)).  If this is violated then a warning
+  message is issued.  One can enforce \eqn{a>2}
+  by choosing \code{lshape = logofflink(offset
+  = -2)}.  Common values of the shape parameter
+  lie between 0.5 and 3.5.
 
 
 }
@@ -78,15 +80,16 @@ weibull.mean(lmean = "loglink", lshape = "loglink",
 \author{ T. W. Yee }
 \note{
   See \code{\link{weibullR}} for more details.
-  This \pkg{VGAM} family function handles multiple responses.
+  This \pkg{VGAM} family function handles
+  multiple responses.
 
 
 }
 %\section{Warning}{
 % This function is under development to handle
 % other censoring situations.
-% The version of this function which will handle censored
-% data will be
+% The version of this function which will
+%handle censored data will be
 
 
 %}

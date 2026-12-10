@@ -4,10 +4,10 @@
 %\alias{pbort}
 %\alias{qbort}
 \alias{rbort}
-\title{The Borel-Tanner Distribution}
+\title{The Borel--Tanner Distribution}
 \description{
   Density
-  and random generation for the Borel-Tanner distribution.
+  and random generation for the Borel--Tanner distribution.
 
 
 % distribution function, quantile function

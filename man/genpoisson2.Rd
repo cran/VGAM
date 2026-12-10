@@ -14,6 +14,8 @@
 genpoisson2(lmeanpar = "loglink", ldisppar = "loglink",
     parallel = FALSE, zero = "disppar",
     vfl = FALSE, oparallel = FALSE,
+    eq.1 = FALSE, eq.2 = FALSE,
+    pvector = NULL, rescale.p = FALSE, 
     imeanpar = NULL, idisppar = NULL, imethod = c(1, 1),
     ishrinkage = 0.95, gdisppar = exp(1:5))
 }
@@ -56,8 +58,12 @@ genpoisson2(lmeanpar = "loglink", ldisppar = "loglink",
     See \code{\link{CommonVGAMffArguments}}
     for information.
 
-
   }
+
+  \item{eq.1, eq.2, pvector, rescale.p}{
+    See \code{\link{genpoisson1}}.
+
+}
   \item{imethod}{
   See \code{\link{CommonVGAMffArguments}}
   for information.  The argument is recycled
@@ -163,6 +169,7 @@ Natural real exponential familes with cubic variance functions.
   \code{\link{genpoisson1}},
   \code{\link{poissonff}},
   \code{\link{negbinomial}},
+  \code{\link{lr.test}},
   \code{\link[stats]{Poisson}},
   \code{\link[stats]{quasipoisson}}.
 

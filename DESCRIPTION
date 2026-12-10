@@ -1,6 +1,6 @@
 Package: VGAM
-Version: 1.1-14
-Date: 2025-12-02
+Version: 1.1-15
+Date: 2026-12-11
 Title: Vector Generalized Linear and Additive Models
 Authors@R: c(person("Thomas", "Yee", role = c("aut", "cre"),
                     comment = c(ORCID = "0000-0002-9970-3907"),
@@ -40,6 +40,6 @@ NeedsCompilation: yes
 BuildVignettes: yes
 LazyLoad: yes
 LazyData: yes
-Packaged: 2025-12-02 05:01:01 UTC; tyee001
+Packaged: 2026-12-10 20:17:47 UTC; tyee001
 Repository: CRAN
-Date/Publication: 2025-12-04 00:00:08 UTC
+Date/Publication: 2026-12-10 23:20:09 UTC

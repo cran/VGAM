@@ -1,6 +1,5 @@
-# These functions are
-# Copyright (C) 1998-2025 T.W. Yee, University of Auckland.
-# All rights reserved.
+# 1998-2026 T. W. Yee, University of Auckland.
+
 
 
 
@@ -90,11 +89,12 @@ hdeffminp <-
                            constraints = constraints,
                            apply.int = .apply.parint )
 
-    constraints <- cm.zero.VGAM(constraints, x = x, .zero , M = M,
-                                predictors.names = predictors.names,
-                                M1 = 1)
-  }), list( .zero = zero,
-            .parallel = parallel, .apply.parint = apply.parint ))),
+    constraints <- cm.zero.VGAM(constraints, x = x,
+                   .zero , M = M, M1 = 1,
+                   predictors.names = predictors.names)
+  }),
+  list( .zero = zero, .parallel = parallel,
+        .apply.parint = apply.parint ))),
 
   infos = eval(substitute(function(...) {
     list(M1 = 1,
@@ -104,9 +104,15 @@ hdeffminp <-
          charfun = TRUE,
          doffset = cbind(
            "logitlink" =
-           c(2.399, 1.667, 2.178, 1.680, 2.2405, 1.7229),
+               c(2.399,  1.667,  2.178, 1.680,
+                 2.2405, 1.7229,
+ guess = 2.2781, guess = 1.8,   # Guessing on this line
+                 NULL * 2.25),  # Guessing on this line
            "probitlink" =
-           c(1.5750, 0.7290, 0.9526, 0.5208, 0.7497, 0.4321)
+               c(1.5750, 0.7290, 0.9526, 0.5208,
+                 0.7497, 0.4321,
+                 guess = 0.6, guess = 0.3,
+                 NULL * 0.5)
              ),
          expected = TRUE,
          hadof = TRUE,
@@ -118,12 +124,34 @@ hdeffminp <-
         .multiple.responses = multiple.responses,
         .bred = bred ))),
 
+ 
+ 
+  rqresslot = eval(substitute(
+    function(mu, y, w, eta, extra = NULL) {
+    if (NCOL(y) + NCOL(mu) + NCOL(w) > 3)
+      stop("Seems multiple.response = TRUE")
+    if (!all((cw <- c(w)) == round(cw))) {
+      warning("prior weights dont seem to be integer-valued")
+      cw <- round(cw)
+    }
+    mubi <- mu  # See @linkinv so dont use eta2theta()
+    ycount <- round(cw * c(y))
+    scrambleseed <- runif(1)  # To scramble the seed
+    ans <- qnorm(runif(length(ycount),
+                       pbinom(ycount - 1, cw, mubi),
+                       pbinom(ycount    , cw, mubi)))
+    ans
+  }, list( .link = link, .earg = earg ))),
+
+
+
   initialize = eval(substitute(expression({
     assign("CQO.FastAlgorithm",
            ( .link == "logitlink" || .link == "clogloglink"),
            envir = VGAMenv)
-    assign("modelno", if ( .link == "logitlink") 1 else
-                      if ( .link == "clogloglink") 4 else NULL,
+    assign("modelno",
+           if ( .link == "logitlink") 1 else
+           if ( .link == "clogloglink") 4 else NULL,
            envir = VGAMenv)
 
 
@@ -172,10 +200,11 @@ hdeffminp <-
                   .link , earg = .earg , short = TRUE)
 
       if (!length(mustart) && !length(etastart))
-        mustart <- matrix(colMeans(y.counts), nrow(y), ncol(y),
-                         byrow = TRUE) /
-                   matrix(colMeans(w), nrow = nrow(w), ncol(w),
-                         byrow = TRUE)
+        mustart <-
+          matrix(colMeans(y.counts), nrow(y), ncol(y),
+                 byrow = TRUE) /
+          matrix(colMeans(w), nrow = nrow(w), ncol(w),
+                 byrow = TRUE)
 
 
 
@@ -219,13 +248,13 @@ hdeffminp <-
         } else {
           stop("for the binomialff family, response 'y' ",
                "must be a vector of 0 and 1's\n",
-     "or a factor (first level = fail, other levels = success)",
+     "or a factor (1st level=fail, other levels = success)",
      ",\n",
      "or a 2-column matrix where col 1 is the no. of ",
      "successes and col 2 is the no. of failures")
         }
         predictors.names <-
-          namesof(new.name, .link , earg = .earg , short = TRUE)
+          namesof(new.name, .link , .earg , short = TRUE)
     }  # Not multiple.responses.
 
 
@@ -277,7 +306,7 @@ hdeffminp <-
 
 
     if (! ( .multiple.responses ))
-      extra$size <- nvec  # For @charfun, and therefore "stdres"
+      extra$size <- nvec  # For @charfun & therefore "stdres"
 
     misc$dispersion <- dpar
     misc$default.dispersion <- 1
@@ -292,12 +321,13 @@ hdeffminp <-
     for (ii in 1:M)
       misc$earg[[ii]] <- .earg
 
-  }), list( .dispersion = dispersion,
-            .estimated.dispersion = estimated.dispersion,
-            .onedpar = onedpar,
-            .multiple.responses = multiple.responses,
-            .bred = bred,
-            .link = link, .earg = earg))),
+  }),
+  list( .dispersion = dispersion,
+        .estimated.dispersion = estimated.dispersion,
+        .onedpar = onedpar,
+        .multiple.responses = multiple.responses,
+        .bred = bred,
+        .link = link, .earg = earg))),
 
   linkfun = eval(substitute(function(mu, extra = NULL) {
     theta2eta(mu, .link , earg = .earg )
@@ -351,8 +381,8 @@ hdeffminp <-
 
   hadof = eval(substitute(
   function(eta, extra = list(), deriv = 1,
-           linpred.index = 1,
-           w = 1, dim.wz = c(NROW(eta), NCOL(eta) * (NCOL(eta)+1)/2),
+           linpred.index = 1, w = 1,
+           dim.wz = c(NROW(eta), NCOL(eta)*(NCOL(eta)+1)/2),
            ...) {
     fvs <- eta2theta(eta, link = .link , earg = .earg )
     if ( .bred ) {
@@ -379,7 +409,7 @@ hdeffminp <-
 
 
     if (ncol(ftd) > 1)
-      stop("simulate() does not work with more than one response")
+      stop("simulate() does not work with > one response")
 
 
 
@@ -907,11 +937,11 @@ rinv.gaussian <- function(n, mu, lambda) {
                            apply.int = .apply.parint )
 
     constraints <- cm.zero.VGAM(constraints, x = x,
-                                .zero , M = M,
-                                predictors.names = predictors.names,
-                                M1 = 2)
-  }), list( .zero = zero,
-            .parallel = parallel, .apply.parint = apply.parint ))),
+                                .zero , M = M, M1 = 2,
+                     predictors.names = predictors.names)
+  }),
+  list( .zero = zero, .parallel = parallel,
+        .apply.parint = apply.parint ))),
   infos = eval(substitute(function(...) {
     list(M1 = 2,
          Q1 = 1,
@@ -969,21 +999,22 @@ rinv.gaussian <- function(n, mu, lambda) {
 
       variancey <- apply(y, 2, var)
       init.la <- matrix(if (length( .ilambda )) .ilambda else
-                        (init.mu^3) / (0.10 + variancey),
+                        (init.mu^3) / (0.1 + variancey),
                         n, ncoly, byrow = TRUE)
 
       etastart <- cbind(
-          theta2eta(init.mu, link = .lmu , earg = .emu ),
-          theta2eta(init.la, link = .llambda , earg = .elambda ))[,
+          theta2eta(init.mu, link = .lmu , .emu ),
+          theta2eta(init.la, link = .llambda , .elambda ))[,
           interleave.VGAM(M, M1 = M1)]
     }
-  }), list( .lmu = lmu, .llambda = llambda,
-            .emu = emu, .elambda = elambda,
-            .ishrinkage = ishrinkage,
-            .imethod = imethod, .ilambda = ilambda ))),
+  }),
+  list( .lmu = lmu, .llambda = llambda,
+        .emu = emu, .elambda = elambda,
+        .ishrinkage = ishrinkage,
+        .imethod = imethod, .ilambda = ilambda ))),
 
   linkinv = eval(substitute(function(eta, extra = NULL) {
-    eta2theta(eta[, c(TRUE, FALSE)], link = .lmu , earg = .emu )
+    eta2theta(eta[, c(TRUE, FALSE)], link = .lmu , .emu )
   }, list( .lmu = lmu, .emu = emu, .elambda = elambda ))),
 
   last = eval(substitute(expression({
@@ -1090,7 +1121,9 @@ rinv.gaussian <- function(n, mu, lambda) {
            type.fitted = c("mean", "quantiles"),
            percentiles = c(25, 50, 75),
            bhhh = FALSE,
-           oim.bhhh = NULL) {
+           oim.bhhh = NULL,
+           eoim = FALSE,
+           smallno = 0.0001) {
 
 
 
@@ -1128,6 +1161,12 @@ rinv.gaussian <- function(n, mu, lambda) {
 
 
 
+  if (!is.Numeric(smallno, length.arg = 1,
+      positive = TRUE) ||
+      smallno > 0.5)
+    stop("argument 'smallno' is invalid")
+
+
   if (!is.Numeric(imethod, length.arg = 1,
       integer.valued = TRUE, positive = TRUE) ||
       imethod > 3)
@@ -1139,7 +1178,8 @@ rinv.gaussian <- function(n, mu, lambda) {
 
   new("vglmff",
   blurb = c("Poisson distribution\n\n",
-            "Link:     ", namesof("lambda", link, earg = earg), "\n",
+            "Link:     ", namesof("lambda", link, earg),
+            "\n",
             "Variance: lambda"),
 
   charfun = eval(substitute(function(x, eta, extra = NULL,
@@ -1172,6 +1212,8 @@ rinv.gaussian <- function(n, mu, lambda) {
          oim.bhhh = .oim.bhhh ,
          charfun = TRUE,
          doffset = cbind("loglink" = rep(2, 9)),
+         eoim = .eoim ,
+         smallno = .smallno ,
          expected = TRUE,
          hadof = TRUE,
          multipleResponses = TRUE,
@@ -1181,7 +1223,7 @@ rinv.gaussian <- function(n, mu, lambda) {
          bred = .bred ,
          zero = .zero )
   },
-  list( .zero = zero,
+  list( .zero = zero, .eoim = eoim, .smallno = smallno,
         .bhhh = bhhh, .oim.bhhh = oim.bhhh,
         .type.fitted = type.fitted,
         .percentiles = percentiles,
@@ -1512,10 +1554,43 @@ rinv.gaussian <- function(n, mu, lambda) {
 
 
 
+
+
+
+    if ( .eoim ) {
+      smallno <- ( .smallno )
+      if (M > 1) stop("only M == 1 handled just now")
+      if (!all( .link == "identitylink"))
+        stop("must be all 'identitylink'")
+      if ( .bhhh ) stop("arg 'bhhh' must be FALSE")
+      ind5 <- y == 0
+      ans4 <- ifelse(ind5, smallno, y / mupo^2)
+      post$y0n = sum(ind5)
+      post$y0p = mean(ind5)
+    }  # eoim
+
+
+
+
+    if ( FALSE && .eoim ) {
+      if (M > 1) stop("only M == 1 handled just now")
+      if (!all( .link == "identitylink"))
+        stop("must be all 'identitylink'")
+      if ( .bhhh ) stop("arg 'bhhh' must be FALSE")
+      ind5 <- y == 0
+      ans4 <- ifelse(ind5, ans4, y / mupo^2)
+      post$y0n = sum(ind5)
+      post$y0p = mean(ind5)
+    }  # eoim
+
+
+
+
     c(w) * ans4
   }),
   list( .link = link, .earg = earg,
-        .oim.bhhh = oim.bhhh,
+        .smallno = smallno,
+        .oim.bhhh = oim.bhhh, .eoim = eoim,
         .bhhh = bhhh))))
 }  # poissonff()
 
@@ -1578,7 +1653,8 @@ if (FALSE)
 
   dispersion <- 0
   ans <- poissonff(link = earg, earg.link = TRUE,
-                   dispersion = dispersion, onedpar = onedpar,
+                   dispersion = dispersion,
+                   onedpar = onedpar,
                    parallel = parallel, zero = zero)
   ans@vfamily <- "quasipoissonff"
   ans@infos <- eval(substitute(function(...) {
@@ -1631,9 +1707,9 @@ if (FALSE)
             "Mean:     ", "mean\n",
             "Variance: mean / dispersion"),
   constraints = eval(substitute(expression({
-    constraints <- cm.zero.VGAM(constraints, x = x, .zero , M = M,
-                                predictors.names = predictors.names,
-                                M1 = 2)
+    constraints <- cm.zero.VGAM(constraints, x = x, .zero ,
+                                M = M, M1 = 2,
+                   predictors.names = predictors.names)
   }), list( .zero = zero ))),
 
   infos = eval(substitute(function(...) {
@@ -1697,7 +1773,7 @@ if (FALSE)
       stop("loglikelihood residuals not implemented yet")
     } else {
       ll.elts <- c(w) * (0.5 * log(Disper) +
-                         Disper*(y-lambda) + Disper*y*log(lambda))
+                 Disper*(y-lambda) + Disper*y*log(lambda))
       if (summation) {
         sum(ll.elts)
       } else {

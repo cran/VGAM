@@ -8,8 +8,8 @@
 
 }
 \usage{
-ABO(link.pA = "logitlink", link.pB = "logitlink", ipA = NULL, ipB = NULL,
-    ipO = NULL, zero = NULL)
+ABO(link.pA = "logitlink", link.pB = "logitlink",
+    ipA = NULL, ipB = NULL, ipO = NULL, zero = NULL)
 }
 %- maybe also 'usage' for other objects documented here.
 \arguments{

@@ -74,6 +74,7 @@ rbetageom(n, shape1, shape2)
 
 }
 \seealso{
+  \code{\link{betageometric}},
   \code{\link{geometric}},
   \code{\link{betaff}},
   \code{\link[stats:Beta]{Beta}}.

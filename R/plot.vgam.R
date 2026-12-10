@@ -1,6 +1,6 @@
-# These functions are
-# Copyright (C) 1998-2025 T.W. Yee, University of Auckland.
-# All rights reserved.
+# 1998-2026 T. W. Yee, University of Auckland.
+
+
 
 
 
@@ -208,8 +208,8 @@ getallresponses <- function(xij) {
       evars <- evars[[1]]
     } else
     if (length(evars) > 1 &&
-       length(intersect(getallresponses(object@control$xij),
-                        names(xnames)))) {
+  length(intersect(getallresponses(object@control$xij),
+                   names(xnames)))) {
 
 
 
@@ -217,14 +217,14 @@ getallresponses <- function(xij) {
       evars <- evars[[varxij]]
     } else {
       evars <- c(as.name("list"), evars)
-      mode(evars) <- "call"
+      mode(evars) <- "call"   # Prior to 20260715
     }
     xvars[[term]] <- evars
   }
 
 
   xvars <- c(as.name("list"), xvars)
-  mode(xvars) <- "call"
+  mode(xvars) <- "call"   # Prior to 20260715
   if (length(newdata)) {
     xvars <- eval(xvars, newdata)
   } else {
@@ -435,7 +435,7 @@ warning("there appears to be no s() term, ",
     uniq.comps <- unique(c(names(x), names(dd)))
     Call <- c(as.name("vplot"),
               c(dd, x)[uniq.comps])
-    mode(Call) <- "call"
+    mode(Call) <- "call"   # Prior to 20260715
     invisible(eval(Call))
   }
 }  # plotpreplotvgam

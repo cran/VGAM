@@ -1,6 +1,5 @@
-# These functions are
-# Copyright (C) 1998-2025 T.W. Yee, University of Auckland.
-# All rights reserved.
+# 1998-2026 T. W. Yee, University of Auckland.
+
 
 
 
@@ -60,7 +59,7 @@ residualsvlm  <-
                        M = M, upper = FALSE)
           dim(ans) <- c(M, n)
           ans <- t(ans)
-          dimnames(ans) <- dimnames(object@residuals)  # n x M
+          dimnames(ans) <- dimnames(object@residuals)  #nxM
           ans
         }
     },
@@ -96,8 +95,9 @@ residualsvglm  <-
   if (mode(type) != "character" && mode(type) != "name")
     type <- as.character(substitute(type))
   type <- match.arg(type,
-          c("working", "pearson", "response", "deviance", "ldot",
-            "stdres", "rquantile"))[1]
+                    c("working", "pearson", "response",
+                      "deviance", "ldot",
+                      "stdres", "rquantile"))[1]
 
   na.act <- object@na.action
   object@na.action <- list()
@@ -208,16 +208,16 @@ residualsvglm  <-
 
 
       if (is(object, "vgam"))
-        stop("argument 'object' was estimated by backfitting",
+        stop("arg 'object' was estimated by backfitting",
              " and not really IRLS, hence hatvalues()",
              " is incorrect.")
 
 
       vfam <- object@family@vfamily
       if (!any(vfam %in% c("VGAMglm", "VGAMcategorical")))
-        warning("standardized residuals implemented only for ",
-                "'GLM' or 'VGAMcategorical' families; ",
-                "this function may return nonsense.")
+        warning("standardized residuals implemented only ",
+                "for 'GLM' or 'VGAMcategorical' families;",
+                " this function may return nonsense.")
                 
       y <- depvar(object)  # as.matrix(object@y)
       E1 <- fitted(object)  # @fitted
@@ -225,9 +225,10 @@ residualsvglm  <-
         varfun <- object@family@charfun
         vfun <- varfun(x = NULL, eta = predict(object),
                        extra = object@extra, varfun = TRUE)
-        ans <- (y - E1) / sqrt(vfun * (1 - c(hatvalues(object))))
+        ans <- (y - E1) / sqrt(vfun *
+               (1 - c(hatvalues(object))))
       } else {
-        w <- weights(object, type = "prior")  # obj@prior.weights
+        w <- weights(object, type = "prior")  # obj@prior.w
         x <- y * c(w)
         E1 <- E1 * c(w)
 

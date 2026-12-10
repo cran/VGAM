@@ -1,6 +1,5 @@
-# These functions are
-# Copyright (C) 1998-2025 T.W. Yee, University of Auckland.
-# All rights reserved.
+# 1998-2026 T. W. Yee, University of Auckland.
+
 
 
 
@@ -341,7 +340,8 @@ rrvglm.fit <-
       list(z = as.double(z),
            fit = as.double(t(eta)),
            one.more = TRUE,
- coeff = as.double(rep_len(1, ncol(X.vlm.save))),
+           coeff = as.double(rep_len(1,
+                             ncol(X.vlm.save))),
            U = as.double(U),
            copy.X.vlm = copy.X.vlm,
            X.vlm = if (copy.X.vlm)
@@ -438,14 +438,15 @@ tfit$predictors <- tfit$fitted.values  # No offset
       if (trace && orig.stepsize == 1) {
         cat(if (control$Quadratic) "QRR-VGLM" else "RR-VGLM",
             "   linear loop ", iter, ": ", criterion, "= ")
-        UUUU <- switch(criterion,
-                       coefficients =
-                         format(new.crit,
-                                dig = round(1 - log10(epsilon))),
-                         format(new.crit,
-                                dig = max(4,
-                                          round(-0 - log10(epsilon) +
-                                                log10(sqrt(eff.n))))))
+        UUUU <-
+          switch(criterion,
+                 coefficients =
+                 format(new.crit,
+                        dig = round(1 - log10(epsilon))),
+                 format(new.crit,
+                        dig = max(4,
+                          round(-0 - log10(epsilon) +
+                                log10(sqrt(eff.n))))))
 
         switch(criterion,
             coefficients = {if (length(new.crit) > 2) cat("\n");

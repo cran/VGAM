@@ -1,6 +1,5 @@
-# These functions are
-# Copyright (C) 1998-2025 T.W. Yee, University of Auckland.
-# All rights reserved.
+# 1998-2026 T. W. Yee, University of Auckland.
+
 
 
 
@@ -182,7 +181,8 @@ rrvglm.control <-
 
     bigmat <- matrix(unlist(H.A.thy), nrow = M)
     bigmat[bigmat != 0] <- 1
-    if (any(rowSums(bigmat) > 1))
+   if (any(rowSums(bigmat[Index.corner, ,  # 20261102
+                          drop = FALSE]) > 1))
       stop("the reduced rank regression is ",
            "not separable (A is not block-",
            "diagonal after reordering of rows)")

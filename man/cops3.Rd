@@ -15,18 +15,23 @@
 \usage{
 cops3(object, \dots)
 \S3method{cops3}{default}(object, \dots)
-\S3method{cops3}{glm}(object, level = 0.999,
+\S3method{cops3}{glm}(object, level = 0.95,
   beta.range = confint.default(object, level = level),
-  muxrange = 4, iter.max = 8, tol = 1e-5,
-  subset = NULL, do1 = TRUE, \dots)
+  muxrange = 1.5, iter.max = 20, tol = 1e-5,
+  subset = NULL, with1 = TRUE, trace = FALSE, \dots)
 }
 \arguments{
   \item{object}{a fitted GLM, created by
   \code{\link{glm}}. }
 \item{level,beta.range}{Same as \code{\link{copsvglm}}.}
 \item{muxrange,iter.max}{Same as \code{\link{copsvglm}}.}
-\item{tol, subset, do1}{Same as \code{\link{copsvglm}}.}
+\item{tol, subset, with1}{Same as \code{\link{copsvglm}}.}
   \item{\dots}{additional argument(s) for methods.}
+
+  \item{trace}{Same as \code{\link{copsvglm}}.}
+
+
+
 }
 \value{
   See \code{\link{copsvglm}}.
@@ -57,6 +62,7 @@ cops3(object, \dots)
   \code{\link{copsvglm}},
   \code{\link[stats]{confint.default}},
   \code{\link{wsdm}},
+  \code{\link{copsd}},
   \code{\link{fbeetle}}.
 
 

@@ -1,6 +1,5 @@
-# These functions are
-# Copyright (C) 1998-2025 T.W. Yee, University of Auckland.
-# All rights reserved.
+# 1998-2026 T. W. Yee, University of Auckland.
+
 
 
 
@@ -116,7 +115,8 @@ VGAM.weights.function <- function(w, M, n) {
 
 if (FALSE)
  gaussianff <-
-  function(dispersion = 0, parallel = FALSE, zero = NULL) {
+     function(dispersion = 0, parallel = FALSE,
+              zero = NULL) {
 
   if (!is.Numeric(dispersion, length.arg = 1) ||
       dispersion < 0)
@@ -829,9 +829,11 @@ qbetanorm <- function(p, shape1, shape2, mean = 0, sd = 1,
 
 
 
-rbetanorm <- function(n, shape1, shape2, mean = 0, sd = 1) {
-  qnorm(p = qbeta(p = runif(n), shape1 = shape1, shape2 = shape2),
-        mean = mean, sd = sd)
+rbetanorm <-
+    function(n, shape1, shape2, mean = 0, sd = 1) {
+        qnorm(qbeta(runif(n), shape1 = shape1,
+                    shape2 = shape2),
+              mean = mean, sd = sd)
 }  # rbetanorm
 
 
@@ -1278,7 +1280,8 @@ rfoldnorm <- function(n, mean = 0, sd = 1, a1 = 1, a2 = 1) {
     wz <- wz * DTHETA.detas[, index0$row] *
                DTHETA.detas[, index0$col]
 
-  }), list( .nsimEIM = nsimEIM, .a1 = a1, .a2 = a2 ))))
+  }),
+  list( .nsimEIM = nsimEIM, .a1 = a1, .a2 = a2 ))))
 }  # foldnormal
 
 
@@ -1294,9 +1297,11 @@ lqnorm.control <- function(trace = TRUE, ...) {
 
 
 
-lqnorm <- function(qpower = 2,
-                   link = "identitylink",
-                   imethod = 1, imu = NULL, ishrinkage = 0.95) {
+lqnorm <-
+    function(qpower = 2,
+             link = "identitylink",
+             imethod = 1, imu = NULL,
+             ishrinkage = 0.95) {
 
   if (is.character(link))
     link <- substitute(y9, list(y9 = link))
@@ -1309,7 +1314,7 @@ lqnorm <- function(qpower = 2,
   if (!is.Numeric(qpower, length.arg = 1) || qpower <= 1)
     stop("bad input for argument 'qpower'")
   if (!is.Numeric(imethod, length.arg = 1,
-                  integer.valued = TRUE, positive = TRUE) ||
+          integer.valued = TRUE, positive = TRUE) ||
       imethod > 3)
     stop("argument 'imethod' must be 1 or 2 or 3")
 
@@ -1342,7 +1347,7 @@ lqnorm <- function(qpower = 2,
 
     predictors.names <- if (!is.null(dy[[2]])) dy[[2]] else
                         param.names("mu", M, skip1 = TRUE)
-    predictors.names <- namesof(predictors.names, link = .link,
+    predictors.names <- namesof(predictors.names, .link,
                                 earg = .earg, short = TRUE)
 
 
@@ -1353,19 +1358,21 @@ lqnorm <- function(qpower = 2,
         if ( .imethod == 1) meany else
           .ishrinkage * meany + (1 - .ishrinkage ) * y
       }, n)
-      etastart <- theta2eta(mean.init, link = .link, earg = .earg)
+      etastart <- theta2eta(mean.init, .link, earg = .earg)
     }
-  }), list( .imethod = imethod, .i.mu = imu,
-            .ishrinkage = ishrinkage,
-            .link = link, .earg = earg ))),
+  }),
+  list( .imethod = imethod, .i.mu = imu,
+        .ishrinkage = ishrinkage,
+        .link = link, .earg = earg ))),
   linkinv = eval(substitute(function(eta, extra = NULL) {
     mu <- eta2theta(eta, link = .link , earg = .earg )
     mu
-  }, list( .link = link, .earg = earg ))),
+  },
+  list( .link = link, .earg = earg ))),
   last = eval(substitute(expression({
     dy <- dimnames(y)
     if (!is.null(dy[[2]]))
-        dimnames(fit$fitted.values) = dy
+        dimnames(fit$fitted.values) <- dy
     misc$link <- rep_len( .link , M)
     names(misc$link) <- predictors.names
 
@@ -1373,30 +1380,37 @@ lqnorm <- function(qpower = 2,
 
     misc$qpower <- .qpower
     misc$imethod <- .imethod
-    misc$objectiveFunction <- sum( c(w) * (abs(y - mu))^(.qpower) )
-  }), list( .qpower = qpower,
-            .link = link, .earg = earg,
-            .imethod = imethod ))),
+    misc$objectiveFunction <-
+      sum( c(w) * (abs(y - mu))^(.qpower) )
+  }),
+  list( .qpower = qpower,
+        .link = link, .earg = earg,
+        .imethod = imethod ))),
   linkfun = eval(substitute(function(mu, extra = NULL) {
     theta2eta(mu, link = .link, earg = .earg)
-  }, list( .link = link, .earg = earg ))),
+  },
+  list( .link = link, .earg = earg ))),
   vfamily = "lqnorm",
   validparams = eval(substitute(function(eta, y, extra = NULL) {
     okay1 <- all(is.finite(eta))
     okay1
-  }, list( .link = link, .earg = earg ))),
+  },
+  list( .link = link, .earg = earg ))),
   deriv = eval(substitute(expression({
-    dmu.deta <- dtheta.deta(theta=mu, link = .link, earg = .earg )
+    dmu.deta <- dtheta.deta(theta=mu, .link, .earg )
     myresid <- y - mu
     signresid <- sign(myresid)
     temp2 <- (abs(myresid))^(.qpower-1)
     .qpower * c(w) * temp2 * signresid * dmu.deta
-  }), list( .qpower = qpower, .link = link, .earg = earg ))),
+  }),
+  list( .qpower = qpower, .link = link, .earg = earg ))),
   weight = eval(substitute(expression({
     temp3 <- (abs(myresid))^(.qpower-2)
     wz <- .qpower * (.qpower - 1) * c(w) * temp3 * dmu.deta^2
     wz
-  }), list( .qpower = qpower, .link = link, .earg = earg ))))
+  }),
+  list( .qpower = qpower, .link = link,
+        .earg = earg ))))
 }
 
 
@@ -1442,8 +1456,9 @@ dtobit <- function(x, mean = 0, sd = 1,
 
 
 
-ptobit <- function(q, mean = 0, sd = 1, Lower = 0, Upper = Inf,
-                   lower.tail = TRUE, log.p = FALSE) {
+ptobit <-
+    function(q, mean = 0, sd = 1, Lower = 0, Upper = Inf,
+             lower.tail = TRUE, log.p = FALSE) {
 
   if (!isFALSE(lower.tail) && !isTRUE(lower.tail))
     stop("'lower.tail' must be a single logical")
@@ -1455,7 +1470,7 @@ ptobit <- function(q, mean = 0, sd = 1, Lower = 0, Upper = Inf,
     stop("all(Lower < Upper) is not TRUE")
 
 
-  ans <- pnorm(q = q, mean = mean, sd = sd,
+  ans <- pnorm(q, mean, sd,
                lower.tail = lower.tail, log.p = log.p)
   ind1 <- (q <  Lower)
   ans[ind1] <- if (lower.tail) ifelse(log.p, log(0.0), 0.0) else
@@ -1513,11 +1528,11 @@ if (FALSE) {
 
 
  rtobit <-
-    function(n, mean = 0, sd = 1, Lower = 0, Upper = Inf) {
+  function(n, mean = 0, sd = 1, Lower = 0, Upper = Inf) {
 
   use.n <- if ((length.n <- length(n)) > 1) length.n else
            if (!is.Numeric(n, integer.valued = TRUE,
-                           length.arg = 1, positive = TRUE))
+               length.arg = 1, positive = TRUE))
             stop("bad input for argument 'n'") else n
   L <- use.n
   if (length(mean)  < L) mean  <- rep_len(mean,  L)
@@ -1550,11 +1565,12 @@ if (FALSE) {
 
 
  tobit <-
-   function(Lower = 0,
-            Upper = Inf,  # See the trick described below.
+  function(Lower = 0,
+           Upper = Inf,  # See the trick described below.
            lmu = "identitylink",  lsd = "loglink",
            imu = NULL,        isd = NULL,
-           type.fitted = c("uncensored", "censored", "mean.obs"),
+           type.fitted = c("uncensored",
+                           "censored", "mean.obs"),
            byrow.arg = FALSE,
            imethod = 1, zero = "sd") {
 
@@ -1581,15 +1597,15 @@ if (FALSE) {
 
 
   if (!is.Numeric(imethod, length.arg = 1,
-                  integer.valued = TRUE, positive = TRUE) ||
+        integer.valued = TRUE, positive = TRUE) ||
     imethod > 3)
     stop("argument 'imethod' must be 1 or 2 or 3")
   if ( # length(Lower) != 1 || length(Upper) != 1 ||
       !is.numeric(Lower) ||
       !is.numeric(Upper) ||
       any(Lower >= Upper))
-    stop("arguments 'Lower' and 'Upper' must be numeric and ",
-         "satisfy Lower < Upper")
+    stop("args 'Lower' and 'Upper' must be numeric ",
+         "and satisfy Lower < Upper")
 
 
   if (mode(type.fitted) != "character" &&
@@ -1608,17 +1624,18 @@ if (FALSE) {
   new("vglmff",
   blurb = c("Tobit model (censored normal)\n\n",
             "Links:    ",
-            namesof("mu", lmu, earg = emu, tag = TRUE), "; ",
-            namesof("sd", lsd, earg = esd, tag = TRUE), "\n",
+            namesof("mu", lmu, emu, tag = TRUE), "; ",
+            namesof("sd", lsd, esd, tag = TRUE), "\n",
             "Mean:                 mu", "\n",
             "Conditional variance: sd^2"),
   constraints = eval(substitute(expression({
 
-    constraints <- cm.zero.VGAM(constraints, x = x, .zero , M = M,
-                                predictors.names = predictors.names,
-                                M1 = 2)
+    constraints <- cm.zero.VGAM(constraints, x = x,
+                    .zero , M = M, M1 = 2,
+                    predictors.names = predictors.names)
 
-  }), list( .zero = zero ))),
+  }),
+  list( .zero = zero ))),
 
   infos = eval(substitute(function(...) {
     list(M1 = 2,
@@ -1630,13 +1647,13 @@ if (FALSE) {
          byrow.arg = .byrow.arg ,
          stdTobit = .stdTobit ,
          expected = TRUE )
-  }, list( .zero = zero,
-           .byrow.arg = byrow.arg,
-           .stdTobit = stdTobit,
-           .type.fitted = type.fitted ))),
-
+  },
+  list( .zero = zero,
+        .byrow.arg = byrow.arg,
+        .stdTobit = stdTobit,
+        .type.fitted = type.fitted ))),
   initialize = eval(substitute(expression({
-    M1 <- 2
+    M1 <- 2; F <- FALSE; T <- TRUE
 
 
     temp5 <-
@@ -1650,32 +1667,32 @@ if (FALSE) {
 
 
 
-    ncoly <- ncol(y)
+    ncy <- ncoly <- ncol(y)
     M <- M1 * ncoly
 
-    Lowmat <- matrix( .Lower , n, ncol = ncoly, byrow = .byrow.arg )
-    Uppmat <- matrix( .Upper , n, ncol = ncoly, byrow = .byrow.arg )
+    Lowmat <- matrix( .Lower , n, ncy, byrow = .byrow )
+    Uppmat <- matrix( .Upper , n, ncy, byrow = .byrow )
 
     extra$type.fitted <- .type.fitted
     extra$colnames.y  <- colnames(y)
     extra$censoredL <- (y <= Lowmat)
     extra$censoredU <- (y >= Uppmat)
     if (any(matTF <- (y < Lowmat))) {
-      warning("replacing response values < 'Lower' by 'Lower'")
+      warning("replacing y values < 'Lower' by 'Lower'")
       y[matTF] <- Lowmat[matTF]
     }
     if (any(matTF <- (y > Uppmat))) {
-      warning("replacing response values > 'Upper' by 'Upper'")
+      warning("replacing y values > 'Upper' by 'Upper'")
       y[matTF] <- Uppmat[matTF]
     }
 
-    temp1.names <- param.names("mu", ncoly, skip1 = TRUE)
-    temp2.names <- param.names("sd", ncoly, skip1 = TRUE)
+    temp1.names <- param.names("mu", ncoly, skip1 = T)
+    temp2.names <- param.names("sd", ncoly, skip1 = T)
     predictors.names <-
-      c(namesof(temp1.names, .lmu , earg = .emu , tag = FALSE),
-        namesof(temp2.names, .lsd , earg = .esd , tag = FALSE))
-    predictors.names <- predictors.names[interleave.VGAM(M,
-                                                         M1 = M1)]
+      c(namesof(temp1.names, .lmu , .emu , tag = FALSE),
+        namesof(temp2.names, .lsd , .esd , tag = FALSE))
+    predictors.names <- predictors.names[
+        interleave.VGAM(M, M1 = M1)]
 
 
     if (!length(etastart)) {
@@ -1687,19 +1704,18 @@ if (FALSE) {
       sd.init <- matrix(0.0, n, ncoly)
       for (jay in 1:ncol(y)) {
         if ( .imethod >  2) {
-          mu.init[, jay] <-
-            (y[, jay] + weighted.mean(y[, jay], w[, jay])) / 2
-          sd.init[, jay] <-
-            pmax(weighted.mean((y[, jay] - mu.init[, jay])^2,
-                                w[, jay])^0.5, 0.001)
+          mu.init[, jay] <- (y[, jay] + 
+            weighted.mean(y[, jay], w[, jay])) / 2
+          sd.init[, jay] <- pmax(
+            weighted.mean((y[, jay] - mu.init[, jay])^2,
+                           w[, jay])^0.5, 0.001)
         } else {  # .imethod <= 2
-
           use.i11 <- i11[, jay]
 
           if (sum(!use.i11) < ncol(x)) {
             use.i11 <- rep_len(FALSE, n)
           }
-          mylm <- lm.wfit(x = x[!use.i11,     , drop = FALSE],
+          mylm <- lm.wfit(x = x[!use.i11,  , drop = F],
                           y = y[!use.i11, jay],
                           w = w[!use.i11, jay])
 
@@ -1717,37 +1733,38 @@ if (FALSE) {
       }  # for (jay in 1:ncol(y))
 
       if (length( .Imu ))
-        mu.init <- matrix( .Imu , n, ncoly, byrow = .byrow.arg )
+        mu.init <- matrix( .Imu , n, ncy, byrow = .byrow )
       if (length( .isd ))
-        sd.init <- matrix( .isd , n, ncoly, byrow = .byrow.arg )
+        sd.init <- matrix( .isd , n, ncy, byrow = .byrow )
 
-      etastart <- cbind(theta2eta(mu.init, .lmu , earg = .emu ),
-                        theta2eta(sd.init, .lsd , earg = .esd ))
+      etastart <- cbind(theta2eta(mu.init, .lmu , .emu ),
+                        theta2eta(sd.init, .lsd , .esd ))
 
       etastart <- etastart[, interleave.VGAM(M, M1 = M1),
                            drop = FALSE]
     }   # if (!length(etastart))
- }), list( .Lower = Lower, .Upper = Upper,
-           .lmu = lmu, .lsd = lsd,
-           .emu = emu, .esd = esd,
-           .Imu = imu, .isd = isd,
-           .type.fitted = type.fitted,
-           .stdTobit = stdTobit,
-           .byrow.arg = byrow.arg,
-           .imethod = imethod ))),
+  }),
+  list( .Lower = Lower, .Upper = Upper,
+        .lmu = lmu, .lsd = lsd,
+        .emu = emu, .esd = esd,
+        .Imu = imu, .isd = isd,
+        .type.fitted = type.fitted,
+        .stdTobit = stdTobit,
+        .byrow = byrow.arg,
+        .imethod = imethod ))),
   linkinv = eval(substitute( function(eta, extra = NULL) {
-    M1 <- 2
+    M1 <- 2; F <- FALSE; T <- TRUE
     NOS <- ncoly <- ncol(eta) / M1
-    mum <- eta2theta(eta[, M1 * (1:ncoly) - 1, drop = FALSE],
+    mum <- eta2theta(eta[, M1 * (1:ncoly) - 1, drop = F],
                      .lmu , earg = .emu )
-    mum <- label.cols.y(mum, colnames.y = extra$colnames.y,
-                        NOS = NOS)
+    mum <- label.cols.y(mum, NOS = NOS,
+                        colnames.y = extra$colnames.y)
 
     type.fitted <-
       if (length(extra$type.fitted)) {
         extra$type.fitted
       } else {
-        warning("cannot find 'type.fitted'. Returning 'uncensored'.")
+        warning("no 'type.fitted'. Using 'uncensored'.")
         "uncensored"
       }
 
@@ -1758,9 +1775,9 @@ if (FALSE) {
     if (type.fitted == "uncensored")
       return(mum)
 
-    Lowmat <- matrix( .Lower , nrow = nrow(eta), ncol = ncoly,
+    Lowmat <- matrix( .Lower , nrow(eta), ncol = ncoly,
                       byrow = .byrow.arg )
-    Uppmat <- matrix( .Upper , nrow = nrow(eta), ncol = ncoly,
+    Uppmat <- matrix( .Upper , nrow(eta), ncol = ncoly,
                       byrow = .byrow.arg )
     if ( type.fitted == "censored") {
       mum[mum < Lowmat] <- Lowmat[mum < Lowmat]
@@ -1769,7 +1786,7 @@ if (FALSE) {
     } else {
 
 
-      sdm <- eta2theta(eta[, M1 * (1:ncoly) - 0, drop = FALSE],
+      sdm <- eta2theta(eta[, M1 * (1:ncoly), drop = F],
                        .lsd , earg = .esd )
       zeddL <- (Lowmat - mum) / sdm
       zeddU <- (Uppmat - mum) / sdm
@@ -1780,19 +1797,21 @@ if (FALSE) {
 
       mum * (Phi.U - Phi.L) +
       sdm * (phi.L - phi.U) +
-      ifelse(is.infinite(Lowmat), 0, Lowmat *      Phi.U ) +
+      ifelse(is.infinite(Lowmat), 0, Lowmat * Phi.U ) +
       ifelse(is.infinite(Uppmat), 0, Uppmat * (1 - Phi.U))
     }
-  }, list( .lmu = lmu, .lsd = lsd,
-           .emu = emu, .esd = esd,
-           .byrow.arg = byrow.arg,
-           .Lower = Lower, .Upper = Upper ))),
+  },
+  list( .lmu = lmu, .lsd = lsd,
+        .emu = emu, .esd = esd,
+        .byrow.arg = byrow.arg,
+        .Lower = Lower, .Upper = Upper ))),
   last = eval(substitute(expression({
 
     temp0303 <- c(rep_len( .lmu , ncoly),
                   rep_len( .lsd , ncoly))
-    names(temp0303) <- c(param.names("mu", ncoly, skip1 = TRUE),
-                         param.names("sd", ncoly, skip1 = TRUE))
+    names(temp0303) <-
+        c(param.names("mu", ncoly, skip1 = TRUE),
+          param.names("sd", ncoly, skip1 = TRUE))
     temp0303 <- temp0303[interleave.VGAM(M, M1 = M1)]
     misc$link <- temp0303  # Already named
 
@@ -1808,41 +1827,38 @@ if (FALSE) {
     misc$stdTobit <- .stdTobit
     misc$Lower <- Lowmat
     misc$Upper <- Uppmat
-
-
-  }), list( .lmu = lmu, .lsd = lsd,
-            .emu = emu, .esd = esd,
-            .imethod = imethod,
-            .stdTobit = stdTobit,
-            .Lower = Lower,
-            .Upper = Upper ))),
+  }),
+  list( .lmu = lmu, .lsd = lsd,
+        .emu = emu, .esd = esd,
+        .imethod = imethod, .stdTobit = stdTobit,
+        .Lower = Lower, .Upper = Upper ))),
   loglikelihood = eval(substitute(
     function(mu, y, w, residuals = FALSE, eta,
              extra = NULL,
              summation = TRUE) {
-    M1 <- 2
+    M1 <- 2; F <- FALSE; T <- TRUE
     y <- cbind(y)
-    ncoly <- ncol(y)
+    ncy <- ncoly <- ncol(y)
 
     cenL <- extra$censoredL
     cenU <- extra$censoredU
     cen0 <- !cenL & !cenU  # uncensored obsns
-    Lowmat <- matrix( .Lower , nrow = nrow(eta), ncol = ncoly,
+    Lowmat <- matrix( .Lower , nr = nrow(eta), nc = ncy,
                       byrow = .byrow.arg )
-    Uppmat <- matrix( .Upper , nrow = nrow(eta), ncol = ncoly,
+    Uppmat <- matrix( .Upper , nr = nrow(eta), nc = ncy,
                       byrow = .byrow.arg )
 
 
-    mum <- eta2theta(eta[, M1*(1:ncoly)-1, drop = FALSE],
+    mum <- eta2theta(eta[, M1*(1:ncoly)-1, drop = F],
                      .lmu , earg = .emu )
-    sdm <- eta2theta(eta[, M1*(1:ncoly)-0, drop = FALSE],
+    sdm <- eta2theta(eta[, M1*(1:ncoly)-0, drop = F],
                      .lsd , earg = .esd )
 
-    ell0 <- dnorm(     y[cen0], mean = mum[cen0], sd = sdm[cen0],
+    ell0 <- dnorm(     y[cen0], mum[cen0], sdm[cen0],
                   log = TRUE)
-    ellL <- pnorm(Lowmat[cenL], mean = mum[cenL], sd = sdm[cenL],
+    ellL <- pnorm(Lowmat[cenL], mum[cenL], sdm[cenL],
                   log.p = TRUE, lower.tail = TRUE)
-    ellU <- pnorm(Uppmat[cenU], mean = mum[cenU], sd = sdm[cenU],
+    ellU <- pnorm(Uppmat[cenU], mum[cenU], sdm[cenU],
                   log.p = TRUE, lower.tail = FALSE)
 
     wmat <- matrix(w, nrow = nrow(eta), ncol = ncoly)
@@ -1859,27 +1875,28 @@ if (FALSE) {
         ll.elts
       }
     }
-  }, list( .lmu = lmu, .lsd = lsd,
-           .emu = emu, .esd = esd,
-           .byrow.arg = byrow.arg,
-           .Lower = Lower, .Upper = Upper ))),
+  },
+  list( .lmu = lmu, .lsd = lsd,
+        .emu = emu, .esd = esd,
+        .byrow.arg = byrow.arg,
+        .Lower = Lower, .Upper = Upper ))),
 
-  vfamily = c("tobit", "VGAMcategorical"),  # For margeff()
+  vfamily = c("tobit", "VGAMcategorical"),  # 4 margeff()
   validparams = eval(substitute(function(eta, y, extra = NULL) {
-    M1 <- 2
+    M1 <- 2; F <- FALSE; T <- TRUE
     ncoly <- NCOL(y)
-    mum <- eta2theta(eta[, M1*(1:ncoly)-1, drop = FALSE],
+    mum <- eta2theta(eta[, M1*(1:ncoly)-1, drop = F],
                      .lmu , earg = .emu )
-    sdm <- eta2theta(eta[, M1*(1:ncoly)-0, drop = FALSE],
+    sdm <- eta2theta(eta[, M1*(1:ncoly)-0, drop = F],
                      .lsd , earg = .esd )
     okay1 <- all(is.finite(mum)) &&
              all(is.finite(sdm)) && all(0 < sdm)
     okay1
-  }, list( .lmu = lmu, .lsd = lsd,
-           .emu = emu, .esd = esd,
-           .byrow.arg = byrow.arg,
-           .Lower = Lower, .Upper = Upper ))),
-
+  },
+  list( .lmu = lmu, .lsd = lsd,
+        .emu = emu, .esd = esd,
+        .byrow.arg = byrow.arg,
+        .Lower = Lower, .Upper = Upper ))),
 
 
 
@@ -1889,14 +1906,14 @@ if (FALSE) {
 
 
   deriv = eval(substitute(expression({
-    M1 <- 2
+    M1 <- 2; F <- FALSE; T <- TRUE
     y <- cbind(y)
     ncoly <- ncol(y)
 
 
 moment.k.dnorm <- function(z, k = 0) {
   if (any(k < 0))
-    stop("this function works only for non-negative 'k'")
+    stop("this function works only for 'k' >= 0")
   ans <- dnorm(z) * z^k
   ans[is.infinite(z)] <- 0
   ans
@@ -1905,26 +1922,27 @@ moment.k.dnorm <- function(z, k = 0) {
 
 
 moment.millsratio2 <- function(zedd) {
-  ans <- exp(2 * (log(abs(zedd)) + dnorm(zedd, log = TRUE)) -
+  ans <- exp(2 * (log(abs(zedd)) +
+                  dnorm(zedd, log = TRUE)) -
              pnorm(zedd, log = TRUE))
-  ans[is.infinite(zedd)] <- 0  # Needed for zedd == Inf and -Inf
+  ans[is.infinite(zedd)] <- 0  # Needed 4 zedd==\pm Inf
   ans
 }
 
 
 
-    Lowmat <- matrix( .Lower , nrow = nrow(eta), ncol = ncoly,
-                      byrow = .byrow.arg )
-    Uppmat <- matrix( .Upper , nrow = nrow(eta), ncol = ncoly,
-                      byrow = .byrow.arg )
+    Lowmat <- matrix( .Lower , nrow = nrow(eta),
+                      ncol = ncoly, byrow = .byrow.arg )
+    Uppmat <- matrix( .Upper , nrow = nrow(eta),
+                      ncol = ncoly, byrow = .byrow.arg )
 
     cenL <- extra$censoredL
     cenU <- extra$censoredU
     cen0 <- !cenL & !cenU  # uncensored obsns
 
-    mum <- eta2theta(eta[, M1*(1:ncoly)-1, drop = FALSE],
+    mum <- eta2theta(eta[, M1*(1:ncoly)-1, drop = F],
                      .lmu , earg = .emu )
-    sdm <- eta2theta(eta[, M1*(1:ncoly)-0, drop = FALSE],
+    sdm <- eta2theta(eta[, M1*(1:ncoly)-0, drop = F],
                      .lsd , earg = .esd )
 
     zedd <- (y - mum) / sdm
@@ -1950,15 +1968,17 @@ moment.millsratio2 <- function(zedd) {
     }
 
     dthetas.detas <- cbind(dmu.deta, dsd.deta)
-    dThetas.detas <- dthetas.detas[, interleave.VGAM(M, M1 = M1)]
+    dThetas.detas <- dthetas.detas[,
+                     interleave.VGAM(M, M1 = M1)]
 
     myderiv <- cbind(c(w) * dl.dmu,
                      c(w) * dl.dsd) * dthetas.detas
     myderiv[, interleave.VGAM(M, M1 = M1)]
-  }), list( .lmu = lmu, .lsd = lsd,
-            .emu = emu, .esd = esd,
-            .byrow.arg = byrow.arg,
-            .Lower = Lower, .Upper = Upper ))),
+  }),
+  list( .lmu = lmu, .lsd = lsd,
+        .emu = emu, .esd = esd,
+        .byrow.arg = byrow.arg,
+        .Lower = Lower, .Upper = Upper ))),
   weight = eval(substitute(expression({
 
 
@@ -1970,9 +1990,9 @@ moment.millsratio2 <- function(zedd) {
     v.small <- -6.5  # pnorm(-5) == 3e-07
 
     if ( .stdTobit ) {
-      wz  <- matrix(0.0, n, M + M - 1)  # wz is 'tridiagonal'
+      wz  <- matrix(0.0, n, M + M - 1)  # 'tridiagonal'
       wz1 <- matrix(0.0, n, dimm(M1))
-      ind1 <- iam(NA, NA, M = M1, both = TRUE, diag = TRUE)
+      ind1 <- iam(NA, NA, M = M1, both = T, diag = T)
 
       for (spp. in 1:ncoly) {
         zedd0 <- (            mum[, spp.]) / sdm[, spp.]
@@ -1980,35 +2000,36 @@ moment.millsratio2 <- function(zedd) {
         Phivec  <- pnorm(zedd0)
         phicPhi <- mills.ratio(-zedd0)
 
-        wz1[, iam(1, 2, M = M1)] <- phivec * (1 + zedd0 *
-                                    (zedd0 - phicPhi))
+        wz1[, iam(1, 2, M = M1)] <- phivec *
+              (1 + zedd0 * (zedd0 - phicPhi))
 
 
         wz1[, iam(1, 1, M = M1)] <- Phivec +
-                                    mills.ratio2(-zedd0) +
-                                    moment.k.dnorm(-zedd0, k = 1)
+                           mills.ratio2(-zedd0) +
+                           moment.k.dnorm(-zedd0, k = 1)
         wz1[, iam(2, 2, M = M1)] <- 2 * Phivec +
-                                    moment.k.dnorm(-zedd0, k = 2) *
-                                    mills.ratio(-zedd0) +
-                                    moment.k.dnorm(-zedd0, k = 1) +
-                                    moment.k.dnorm(-zedd0, k = 3)
+                   moment.k.dnorm(-zedd0, k = 2) *
+                   mills.ratio(-zedd0) +
+                   moment.k.dnorm(-zedd0, k = 1) +
+                   moment.k.dnorm(-zedd0, k = 3)
 
 
 
-        if (FALSE && any(index1 <- (zedd0 < v.small))) {
+        if (F && any(index1 <- (zedd0 < v.small))) {
           wz1[index1, iam(1, 1, M = M1)] <- 1e-7
           wz1[index1, iam(1, 2, M = M1)] <- 0
           wz1[index1, iam(2, 2, M = M1)] <- 1e-7
         }
-        if (FALSE && any(index1 <- (zedd0 > v.large))) {
+        if (F && any(index1 <- (zedd0 > v.large))) {
           wz1[index1, iam(1, 1, M = M1)] <- 1
           wz1[index1, iam(1, 2, M = M1)] <- 0
           wz1[index1, iam(2, 2, M = M1)] <- 2
         }
 
 
-      wz1 <- wz1 * dThetas.detas[, M1 * (spp. - 1) + ind1$row] *
-                   dThetas.detas[, M1 * (spp. - 1) + ind1$col]
+        wz1 <- wz1 *
+        dThetas.detas[, M1 * (spp. - 1) + ind1$row] *
+        dThetas.detas[, M1 * (spp. - 1) + ind1$col]
 
       for (jay in 1:M1)
         for (kay in jay:M1) {
@@ -2020,7 +2041,6 @@ moment.millsratio2 <- function(zedd) {
       }  # End of for (spp.) loop
 
     } else {  # Not a standard Tobit model ,,,,,,
-
 
 
       A.i <- (Lowmat - mum) / sdm
@@ -2037,8 +2057,8 @@ moment.millsratio2 <- function(zedd) {
 
 
       ned2l.dmumu <- Phivec.B - Phivec.A +
-            moment.k.dnorm( A.i, k = 1) + mills.ratio2( A.i) +
-            moment.k.dnorm(-B.i, k = 1) + mills.ratio2(-B.i)
+      moment.k.dnorm( A.i, k = 1) + mills.ratio2( A.i) +
+      moment.k.dnorm(-B.i, k = 1) + mills.ratio2(-B.i)
       ned2l.dsdsd <- 2 * (Phivec.B - Phivec.A) +
                      3 * (moment.k.dnorm( A.i, k = 1) +
                           moment.k.dnorm(-B.i, k = 1)) -
@@ -2046,15 +2066,14 @@ moment.millsratio2 <- function(zedd) {
                      2 * moment.k.dnorm(-B.i, k = 1) +
                      moment.k.dnorm(-B.i, k = 3) +
                      moment.millsratio2(-B.i) -
-
                      2 * moment.k.dnorm( A.i, k = 1) +
                      moment.k.dnorm( A.i, k = 3) +
                      moment.millsratio2( A.i)
       ned2l.dmusd <- phivec.A - phivec.B +
-           moment.k.dnorm( A.i, k = 2) +
-           moment.k.dnorm( A.i, k = 1) * mills.ratio( A.i) +
-           moment.k.dnorm( B.i, k = 2) +
-           moment.k.dnorm(-B.i, k = 1) * mills.ratio(-B.i)
+       moment.k.dnorm( A.i, k = 2) +
+       moment.k.dnorm( A.i, k = 1) * mills.ratio( A.i) +
+       moment.k.dnorm( B.i, k = 2) +
+       moment.k.dnorm(-B.i, k = 1) * mills.ratio(-B.i)
 
 
 
@@ -2252,6 +2271,26 @@ moment.millsratio2 <- function(zedd) {
         .parallel = parallel ,
         .var.arg = var.arg ))),
 
+
+  rqresslot = eval(substitute(
+    function(mu, y, w, eta, extra = NULL) {
+    if (NCOL(y) + NCOL(mu) + NCOL(w) > 3)
+      stop("Seems multiple.response = TRUE")
+    sdvec <- if ( .var.arg )
+       sqrt(eta2theta(eta[, 2], .lvare , .evare )) else
+            eta2theta(eta[, 2], .lsdev , .esdev )
+    (y - mu) / sdvec
+  },
+  list( .lsdev = lsdev, .lvare = lvare,
+        .esdev = esdev, .evare = evare,
+        .var.arg = var.arg ))),
+
+
+
+
+
+
+
   initialize = eval(substitute(expression({
     orig.y <- y
 
@@ -2390,10 +2429,11 @@ moment.millsratio2 <- function(zedd) {
     }
 
 
-    eta2theta(eta[, M1*(1:ncoly) - 1], .lmean , earg = .emean )
-  }, list( .lmean = lmean,
-           .emean = emean, .esdev = esdev , .evare = evare,
-           .smallno = smallno ))),
+    eta2theta(eta[, M1*(1:ncoly) - 1], .lmean , .emean )
+  },
+  list( .lmean = lmean,
+        .emean = emean, .esdev = esdev , .evare = evare,
+        .smallno = smallno ))),
 
   last = eval(substitute(expression({
     M1 <- extra$M1
@@ -2681,9 +2721,6 @@ moment.millsratio2 <- function(zedd) {
 
 
 
-
-
-
  normal.vcm <-
   function(link.list = list("(Default)" = "identitylink"),
            earg.list = list("(Default)" = list()),
@@ -2722,7 +2759,7 @@ moment.millsratio2 <- function(zedd) {
 
 
   if (!is.Numeric(imethod, length.arg = 1,
-                  integer.valued = TRUE, positive = TRUE) ||
+      integer.valued = TRUE, positive = TRUE) ||
       imethod > 4)
     stop("argument 'imethod' must be 1 or 2 or 3 or 4")
 
@@ -2912,8 +2949,10 @@ moment.millsratio2 <- function(zedd) {
 
 
 
-      if (icoefficients.given <- is.numeric( .icoefficients ))
-        jfit.coeff <- rep_len( .icoefficients , length(jfit.coeff))
+      if (icoefficients.given <-
+            is.numeric( .icoefficients ))
+      jfit.coeff <- rep_len( .icoefficients ,
+                        length(jfit.coeff))
 
 
 
@@ -2959,7 +2998,8 @@ moment.millsratio2 <- function(zedd) {
       }
 
 
-      thetamat.init <- matrix(jfit.coeff, n, length(jfit.coeff),
+        thetamat.init <-
+            matrix(jfit.coeff, n, length(jfit.coeff),
                               byrow = TRUE)
       etamat.init <- 1 * thetamat.init  # May delete a coln later
       for (jlocal in 1:ncol(etamat.init)) {
@@ -3328,7 +3368,8 @@ moment.millsratio2 <- function(zedd) {
 
 
  lognormal <-
-  function(lmeanlog = "identitylink", lsdlog = "loglink",
+  function(lmeanlog = "identitylink",
+           lsdlog = "loglink",
            zero = "sdlog") {
 
 
@@ -3355,13 +3396,13 @@ moment.millsratio2 <- function(zedd) {
   blurb = c("Two-parameter (univariate) lognormal ",
             "distribution\n\n",
           "Links:    ",
-          namesof("meanlog", lmulog, earg = emulog, tag = TRUE),
+          namesof("meanlog", lmulog, emulog, tag = TRUE),
           ", ",
-          namesof("sdlog",   lsdlog, earg = esdlog, tag = TRUE)),
+          namesof("sdlog",   lsdlog, esdlog, tag = TRUE)),
   constraints = eval(substitute(expression({
-    constraints <- cm.zero.VGAM(constraints, x = x, .zero , M = M,
-                                predictors.names = predictors.names,
-                                M1 = 2)
+    constraints <- cm.zero.VGAM(constraints, x = x,
+               .zero , M = M, M1 = 2,
+               predictors.names = predictors.names)
   }), list( .zero = zero ))),
 
 
@@ -3389,8 +3430,8 @@ moment.millsratio2 <- function(zedd) {
 
 
     predictors.names <-
-        c(namesof("meanlog", .lmulog , .emulog , tag = FALSE),
-          namesof("sdlog",   .lsdlog , .esdlog , tag = FALSE))
+    c(namesof("meanlog", .lmulog , .emulog , tag = FALSE),
+      namesof("sdlog",   .lsdlog , .esdlog , tag = FALSE))
 
     if (!length(etastart)) {
       mylm <- lm.wfit(x = x, y = c(log(y)), w = c(w))
@@ -3439,8 +3480,8 @@ moment.millsratio2 <- function(zedd) {
            .emulog = emulog, .esdlog = esdlog ))),
   vfamily = c("lognormal"),
   validparams = eval(substitute(function(eta, y, extra = NULL) {
-    mulog <- eta2theta(eta[, 1], .lmulog , earg = .emulog )
-    sdlog <- eta2theta(eta[, 2], .lsdlog , earg = .esdlog )
+    mulog <- eta2theta(eta[, 1], .lmulog , .emulog )
+    sdlog <- eta2theta(eta[, 2], .lsdlog , .esdlog )
     okay1 <- all(is.finite(mulog)) &&
              all(is.finite(sdlog)) && all(0 < sdlog)
     okay1
@@ -3530,7 +3571,7 @@ rskewnorm <- function(n, location = 0, scale = 1, shape = 0) {
 
   use.n <- if ((length.n <- length(n)) > 1) length.n else
            if (!is.Numeric(n, integer.valued = TRUE,
-                           length.arg = 1, positive = TRUE))
+                 length.arg = 1, positive = TRUE))
             stop("bad input for argument 'n'") else n
 
   rho <- shape / sqrt(1 + shape^2)
@@ -3645,8 +3686,8 @@ rskewnorm <- function(n, location = 0, scale = 1, shape = 0) {
     if (residuals) {
       stop("loglikelihood residuals not implemented yet")
     } else {
-      ll.elts <- c(w) * dskewnorm(x = y, location = 0, scale = 1,
-                                  shape = alpha, log = TRUE)
+      ll.elts <- c(w) * dskewnorm(y, location = 0,
+                 scale = 1, shape = alpha, log = TRUE)
       if (summation) {
         sum(ll.elts)
       } else {

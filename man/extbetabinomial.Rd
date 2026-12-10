@@ -13,9 +13,9 @@
 }
 \usage{
 extbetabinomial(lmu = "logitlink", lrho = "cloglink", 
-      zero = "rho", irho = 0, grho = c(0, 0.05, 0.1, 0.2),
-      vfl = FALSE, Form2 = NULL,
-      imethod = 1, ishrinkage = 0.95)
+      zero = "rho", imu = NULL, irho = 0,
+      grho = c(0, 0.05, 0.1, 0.2), vfl = FALSE,
+      Form2 = NULL, imethod = 1, ishrinkage = 0.95)
 }
 %- maybe also 'usage' for other objects documented here.
 %            ishrinkage = 0.95, nsimEIM = NULL, zero = 2
@@ -30,7 +30,7 @@ extbetabinomial(lmu = "logitlink", lrho = "cloglink",
   lies in
   \eqn{(\max(-\mu/(N-\mu-1), -(1 - \mu)/(N-(1-\mu)-1)), 1)}
   where \eqn{\mu} is the mean (probability) and
-  \eqn{N} is \code{size}.
+  \eqn{N>1} is \code{size}.
   See below for details.
   For \code{lrho}, 
   \code{\link{cloglink}} is a good choice
@@ -70,8 +70,8 @@ extbetabinomial(lmu = "logitlink", lrho = "cloglink",
 
 
   }
-  \item{ishrinkage}{
-    See \code{\link{betabinomial}} and
+  \item{imu, ishrinkage}{
+    See \code{\link{betabinomial}} and/or
     \code{\link{CommonVGAMffArguments}} for
     information.
 
@@ -168,6 +168,23 @@ extbetabinomial(lmu = "logitlink", lrho = "cloglink",
   Thus an \emph{exchangeable} error structure
   is assumed between units within a litter
   for the EBBD.
+
+
+
+%20251231:
+
+
+One advantage of
+\eqn{\eta_2 = clog(\rho)}{eta2 = clog(rho)} and
+\code{zero = "rho"}
+as the default is that \code{summary()} for the
+second intercept is a test of \eqn{\rho=0}{rho=0}.
+That's because \code{cloglink(0) == 0}
+and the null value 0 does not lie on the
+parameter space boundary.
+See the \code{\link{lirat}} example.
+
+
 
 
 

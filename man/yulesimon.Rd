@@ -1,9 +1,9 @@
 \name{yulesimon}
 \alias{yulesimon}
 %- Also NEED an '\alias' for EACH other topic documented here.
-\title{ Yule-Simon Family Function }
+\title{ Yule--Simon Family Function }
 \description{
-  Estimating the shape parameter of the Yule-Simon distribution.
+  Estimating the shape parameter of the Yule--Simon distribution.
 
 }
 \usage{

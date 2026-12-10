@@ -1,6 +1,5 @@
-# These functions are
-# Copyright (C) 1998-2025 T.W. Yee, University of Auckland.
-# All rights reserved.
+# 1998-2026 T. W. Yee, University of Auckland.
+
 
 
 
@@ -96,9 +95,9 @@ vlm.wfit <-
   if (mgcvvgam) {
  # The matrix components of m.objects have colns reordered, for magic().
     m.objects <- psv2magic(x.VLM = X.vlm,
-                           constraints = constraints,
-                           spar.vlm = attr(Xvlm.aug, "spar.vlm"),
-                           sm.osps.list = sm.osps.list)
+                 constraints = constraints,
+                 spar.vlm = attr(Xvlm.aug, "spar.vlm"),
+                 sm.osps.list = sm.osps.list)
     fixspar <- rep_len(fixspar, length(m.objects$sp))
     if (FALSE && trace) {
       cat("m.objects$sp \n")
@@ -204,11 +203,13 @@ vlm.wfit <-
 
   ans$fitted.values <- if (M == 1) c(fv) else fv
   if (M > 1) {
-    dimnames(ans$fitted.values) <- list(dimnames(zmat)[[1]], znames)
+    dimnames(ans$fitted.values) <-
+      list(dimnames(zmat)[[1]], znames)
   }
   ans$residuals <- if (M == 1) c(zmat-fv) else zmat-fv
   if (M > 1) {
-    dimnames(ans$residuals) <- list(dimnames(ans$residuals)[[1]], znames)
+    dimnames(ans$residuals) <-
+      list(dimnames(ans$residuals)[[1]], znames)
   }
   ans$misc <- list(M = M, n = n)
   ans$call <- match.call()
@@ -252,7 +253,8 @@ vlm.wfit <-
   B <- matrix(NA_real_, nrow = M, ncol = ncolx,
               dimnames = list(lp.names, dx2))
   if (is.null(Hlist)) {
-    Hlist <- replaceCMs(vector("list", ncolx), diag(M), 1:ncolx)
+    Hlist <- replaceCMs(vector("list", ncolx),
+                        diag(M), 1:ncolx)
   }
   ncolHlist <- unlist(lapply(Hlist, ncol))
   temp <- c(0, cumsum(ncolHlist))

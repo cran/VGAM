@@ -4,10 +4,11 @@
 \alias{pyules}
 \alias{qyules}
 \alias{ryules}
-\title{ Yule-Simon Distribution }
+\title{ Yule--Simon Distribution }
 \description{
-  Density, distribution function, quantile function and random
-  generation for the Yule-Simon distribution.
+  Density, distribution function, quantile
+  function and random generation for the
+  Yule--Simon distribution.
 
 }
 \usage{
@@ -43,10 +44,10 @@ ryules(n, shape)
   }
 }
 \details{
-  See \code{\link{yulesimon}}, the \pkg{VGAM} family function
-  for estimating the parameter,
-  for the formula of the probability density function
-  and other details.
+  See \code{\link{yulesimon}}, the \pkg{VGAM}
+  family function for estimating the parameter,
+  for the formula of the probability density
+  function and other details.
 
 
 }

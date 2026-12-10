@@ -398,9 +398,12 @@ Yee, T. W. and Frigau, L. and Ma, C. (2025).
 Heaping and seeping,
 GAITD regression and
 doubly constrained reduced-rank vector
-generalized linear models.
+generalized linear models
+in smoking studies.
 \emph{Annals of Applied Statistics},
-in press.
+\bold{19}, 3045--3070.
+
+% fyi, its issue 4.
 
 
 
@@ -424,8 +427,19 @@ characterization,
 % Issue = {540},
 
 
+Yee, T. W. (2026).
+Variance factorized loglinear models for
+overdispersed and underdispersed counts,
+\emph{Statistical Modelling},
+under review.
 
-Yee, T. W. and Somchit, C. and Wild, C. J. (2024).
+
+% aka VFL
+
+
+
+
+Yee, T. W. and Somchit, C. and Wild, C. J. (2026).
 Penalized vector generalized additive models.
 Manuscript in preparation.
 
@@ -490,9 +504,11 @@ depvar(fit1)  # Better than using fit1@y; dependent variable (response)
 weights(fit1, type = "prior")  # Number of observations
 coef(fit1, matrix = TRUE)      # p.179, in McCullagh and Nelder (1989)
 constraints(fit1)              # Constraint matrices
-summary(fit1)  # HDE could affect these results
+\dontrun{
+summary(fit1, HDEtest = TRUE)  # HDE could affect these results
 summary(fit1, lrt0 = TRUE, score0 = TRUE, wald0 = TRUE)  # No HDE
 hdeff(fit1)  # Check for any Hauck-Donner effect
+
 
 # Example 2; zero-inflated Poisson model
 zdata <- data.frame(x2 = runif(nn <- 2000))
@@ -508,14 +524,14 @@ coef(fit2, matrix = TRUE)  # These should agree with the above values
 fit3 <- vgam(cbind(agaaus, kniexc) ~ s(altitude, df = c(2, 3)),
              binomialff(multiple.responses = TRUE), data = hunua)
 coef(fit3, matrix = TRUE)   # Not really interpretable
-\dontrun{ plot(fit3, se = TRUE, overlay = TRUE, lcol = 3:4, scol = 3:4)
+plot(fit3, se = TRUE, overlay = TRUE, lcol = 3:4, scol = 3:4)
 
 ooo <- with(hunua, order(altitude))
 with(hunua,  matplot(altitude[ooo], fitted(fit3)[ooo, ], type = "l",
      lwd = 2, col = 3:4,
      xlab = "Altitude (m)", ylab = "Probability of presence", las = 1,
      main = "Two plant species' response curves", ylim = c(0, 0.8)))
-with(hunua, rug(altitude)) }
+with(hunua, rug(altitude))
 
 
 # Example 4; LMS quantile regression
@@ -526,7 +542,7 @@ head(fitted(fit4))
 head(bmi.nz)  # Person 1 is near the lower quartile among people his age
 head(cdf(fit4))
 
-\dontrun{ par(mfrow = c(1,1), bty = "l", mar = c(5,4,4,3)+0.1, xpd=TRUE)
+par(mfrow = c(1,1), bty = "l", mar = c(5,4,4,3)+0.1, xpd=TRUE)
 qtplot(fit4, percentiles = c(5,50,90,99), main = "Quantiles", las = 1,
        xlim = c(15, 90), ylab = "BMI", lwd=2, lcol=4)  # Quantile plot
 
@@ -539,7 +555,6 @@ aa <- deplot(fit4, x0 = 42, y = ygrid, add = TRUE, llty = 2, col = "red")
 aa <- deplot(fit4, x0 = 55, y = ygrid, add = TRUE, llty = 4, col = "blue",
             Attach = TRUE)
 aa@post$deplot  # Contains density function values
-}
 
 
 # Example 5; GEV distribution for extremes
@@ -550,7 +565,8 @@ Coef(fit5)
 vcov(fit5)
 vcov(fit5, untransform = TRUE)
 sqrt(diag(vcov(fit5)))  # Approximate standard errors
-\dontrun{ rlplot(fit5) }
+rlplot(fit5)
+}
 }
 
 \keyword{package}

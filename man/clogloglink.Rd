@@ -66,12 +66,21 @@ clogloglink(theta, bvalue = NULL, inverse = FALSE, deriv = 0,
   also allows slight negative values in theory.
   In particular, \code{\link{cloglink}}
   safeguards against parameters exceeding unity.
+  Family function \code{\link{extbetabinomial}}
+  uses \code{\link{cloglink}} by default for
+  \eqn{\rho}{rho}, which has several compelling
+  advantages such as allowing the variance to 
+  studied more separately from the (Bernoulli) mean
+  (a VFL model)
+  and the \code{summary()} allows one to test
+  \eqn{\rho=0}{rho=0}.
+
 
 
 
 }
 \value{
-  For \code{deriv = 0}, the complimentary log-log
+  For \code{deriv = 0}, the complementary log-log
   of \code{theta},
   i.e., \code{log(-log(1 - theta))} when
   \code{inverse = FALSE}, and if
@@ -135,12 +144,15 @@ clogloglink(theta, bvalue = NULL, inverse = FALSE, deriv = 0,
 }
 
 \seealso{
-    \code{\link{Links}},
-    \code{\link{logitoffsetlink}},
-    \code{\link{logitlink}},
-    \code{\link{probitlink}},
-    \code{\link{cauchitlink}},
-    \code{\link{pgumbel}}.
+  \code{\link{Links}},
+  \code{\link{nonclogloglink}}
+ (\code{\link{lognegloglink}}),
+  \code{\link{logitoffsetlink}},
+  \code{\link{logitlink}},
+  \code{\link{probitlink}},
+  \code{\link{cauchitlink}},
+  \code{\link{pgumbel}},
+  \code{\link{extbetabinomial}}.
 
 
 }

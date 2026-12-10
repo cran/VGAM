@@ -19,13 +19,14 @@
 
 
 \usage{
-hdeffsev(object, hdiff = 0.005, eta0 = 0,
-    subset = NULL, maxderiv = 6,
+hdeffsev(object, hstep = 0.1, eta0 = 0,
+    subset = NULL, maxderiv = 8,
     severity.table = c("None", "Faint", "Weak",
              "Moderate", "Strong", "ExtremeI",
              "ExtremeII", "ExtremeIII",
-             "ExtremeIV+", "Undetermined"),
-    lookup = c(0, 0.5, 0.7, 1, 1.3, 2:5),
+             "ExtremeIV", "ExtremeV", 
+             "ExtremeVI+", "Undetermined"),
+    lookup = c(0, 0.5, 0.7, 1, 1.3, 2:7),
     tx.some = TRUE, wsdmvec = NULL, ...)
 }
 \arguments{
@@ -37,7 +38,7 @@ hdeffsev(object, hdiff = 0.005, eta0 = 0,
     Alternatively, use \code{\link{wsdm}}.
 
   }
-  \item{eta0, subset, hdiff}{
+  \item{eta0, subset, hstep}{
     Fed into \code{\link{wsdm}}.
 
 
@@ -95,6 +96,28 @@ hdeffsev(object, hdiff = 0.005, eta0 = 0,
 
 }
 \details{
+% 20260619; \bold{Latest update}:
+
+
+  
+  \bold{Latest update}:
+  this and other \code{hdeffsev*} functions
+  for measuring HDE severity
+  will hopefully be corrected in the second half
+  of 2026, based on \code{\link{wsdm}}.
+  In fact, it will be closely integrated with
+  \code{\link{wsdm}}.
+  Please be patient!
+  It should be very useful as a logistic
+  regression diagnostic especially, however
+  it needs quite a lot of work to bring it to a
+  quality level that is minimally adequate.
+
+
+
+
+
+  
   This function is intended to replace all
   previous code for measuring HDE severity.
   In particular,

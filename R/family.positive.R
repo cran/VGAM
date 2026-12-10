@@ -1,6 +1,5 @@
-# These functions are
-# Copyright (C) 1998-2025 T.W. Yee, University of Auckland.
-# All rights reserved.
+# 1998-2026 T. W. Yee, University of Auckland.
+
 
 
 
@@ -548,7 +547,8 @@ posNBD.Loglikfun2 <-
 
 
 
-posnegbinomial.control <- function(save.weights = TRUE, ...) {
+posnegbinomial.control <-
+    function(save.weights = TRUE, ...) {
   list(save.weights = save.weights)
 }
 
@@ -705,16 +705,17 @@ posnegbinomial.control <- function(save.weights = TRUE, ...) {
           munb.init.jay <- unique(sort(munb.init.jay))
         }
 
-        gsize <- gsize.mux * 0.5 * (mean(munb.init.jay) + wm.yj)
+        gsize <- gsize.mux * 0.5 *
+            (mean(munb.init.jay) + wm.yj)
         if (length( .isize ))
-          gsize <- .isize  # isize is on an absolute scale
+          gsize <- .isize  # isize is on an abs scale
 
 
         try.this <-
           grid.search2(munb.init.jay, gsize,
                        objfun = posNBD.Loglikfun2,
                        y = y[, jay], w = w[, jay],
-                       ret.objfun = TRUE)  # Last value is the loglik
+      ret.objfun = TRUE)  # Last value is the loglik
         munb.init[, jay] <- try.this["Value1"]
         size.init[, jay] <- try.this["Value2"]
       }  # for (jay ...)
@@ -732,19 +733,20 @@ posnegbinomial.control <- function(save.weights = TRUE, ...) {
       etastart <- etastart[, interleave.VGAM(M, M1 = M1),
                            drop = FALSE]
     }
-  }), list( .lmunb = lmunb, .lsize = lsize,
-            .imunb = imunb, .isize = isize,
-            .emunb = emunb, .esize = esize,
-            .gprobs.y = gprobs.y, .gsize.mux = gsize.mux,
-            .iprobs.y = iprobs.y,
-            .imethod = imethod,
-            .type.fitted = type.fitted ))),
+  }),
+  list( .lmunb = lmunb, .lsize = lsize,
+        .imunb = imunb, .isize = isize,
+        .emunb = emunb, .esize = esize,
+        .gprobs.y = gprobs.y, .gsize.mux = gsize.mux,
+        .iprobs.y = iprobs.y,
+        .imethod = imethod,
+        .type.fitted = type.fitted ))),
 
   linkinv = eval(substitute(function(eta, extra = NULL) {
     NOS <- ncol(eta) / c(M1 = 2)
     type.fitted <- if (length(extra$type.fitted))
                        extra$type.fitted else {
-                     warning("cannot find 'type.fitted'. ",
+                     warning("cant find 'type.fitted'. ",
                              "Returning the 'mean'.")
                      "mean"
                    }
@@ -864,16 +866,17 @@ posnegbinomial.control <- function(save.weights = TRUE, ...) {
              all(is.finite(size)) && all(0 < size) &&
              all(small.size.absolute < size)
     overdispersion <- if (okay1)
-                        all(smallval < munb / size) else FALSE
+               all(smallval < munb / size) else FALSE
     if (!overdispersion)
       warning("parameter 'size' has very large values relative ",
               "to 'munb'; ",
               "try fitting a positive-Poisson ",
               "model instead.")
     okay1 && overdispersion
-  }, list( .lmunb = lmunb, .emunb = emunb,
-           .lsize = lsize, .esize = esize,
-           .mds.min = mds.min))),
+  },
+  list( .lmunb = lmunb, .emunb = emunb,
+        .lsize = lsize, .esize = esize,
+        .mds.min = mds.min))),
 
 
   deriv = eval(substitute(expression({
@@ -1083,7 +1086,8 @@ posnegbinomial.control <- function(save.weights = TRUE, ...) {
 
 
     w.wz.merge(w = w, wz = wz, n = n, M = M, ndepy = NOS)
-  }), list( .cutoff.prob = cutoff.prob, .eps.trig = eps.trig,
+  }),
+  list( .cutoff.prob = cutoff.prob, .eps.trig = eps.trig,
             .max.support = max.support,
             .max.chunk.MB = max.chunk.MB,
             .nsimEIM = nsimEIM ))))
@@ -1163,11 +1167,12 @@ rposgeom <- function(n, prob) {
 
   if (!isFALSE(expected) && !isTRUE(expected))
     stop("bad input for argument 'expected'")
-  if (length( ilambda) && !is.Numeric(ilambda, positive = TRUE))
+  if (length( ilambda) &&
+      !is.Numeric(ilambda, positive = TRUE))
     stop("bad input for argument 'ilambda'")
 
   type.fitted <- match.arg(type.fitted,
-                           c("mean", "lambda", "prob0"))[1]
+                 c("mean", "lambda", "prob0"))[1]
 
 
 
@@ -1175,11 +1180,11 @@ rposgeom <- function(n, prob) {
   new("vglmff",
   blurb = c("Positive-Poisson distribution\n\n",
             "Links:    ",
-            namesof("lambda", link, earg = earg, tag = FALSE)),
+            namesof("lambda", link, earg, tag = FALSE)),
   constraints = eval(substitute(expression({
-    constraints <- cm.zero.VGAM(constraints, x = x, .zero , M = M,
-                                predictors.names = predictors.names,
-                                M1 = 1)
+    constraints <- cm.zero.VGAM(constraints, x = x,
+                   predictors.names = predictors.names,
+                   .zero , M = M, M1 = 1)
   }), list( .zero = zero ))),
 
   infos = eval(substitute(function(...) {
@@ -1192,9 +1197,10 @@ rposgeom <- function(n, prob) {
          type.fitted  = .type.fitted ,
          expected = .expected ,
          earg = .earg)
-  }, list( .link = link, .earg = earg,
-          .expected = expected,
-          .type.fitted = type.fitted ))),
+  },
+  list( .link = link, .earg = earg,
+        .expected = expected,
+        .type.fitted = type.fitted ))),
 
   initialize = eval(substitute(expression({
     temp5 <-
@@ -1218,7 +1224,7 @@ rposgeom <- function(n, prob) {
     extra$colnames.y  <- colnames(y)
 
     mynames1 <- param.names("lambda", ncoly, skip1 = TRUE)
-    predictors.names <- namesof(mynames1, .link , earg = .earg,
+    predictors.names <- namesof(mynames1, .link , .earg,
                                 tag = FALSE)
 
     if (!length(etastart)) {
@@ -1226,16 +1232,17 @@ rposgeom <- function(n, prob) {
         rep( .ilambda , length = n) else
         Init.mu(y = y, w = w, imethod = .imethod ,
                imu = .ilambda )
-      etastart <- theta2eta(lambda.init, .link , earg = .earg )
+      etastart <- theta2eta(lambda.init, .link , .earg )
     }
-  }), list( .link = link, .earg = earg,
-            .ilambda = ilambda, .imethod = imethod,
-            .type.fitted = type.fitted ))),
+  }),
+  list( .link = link, .earg = earg,
+        .ilambda = ilambda, .imethod = imethod,
+        .type.fitted = type.fitted ))),
   linkinv = eval(substitute(function(eta, extra = NULL) {
     NOS <- NCOL(eta) / c(M1 = 1)
    type.fitted <- if (length(extra$type.fitted))
      extra$type.fitted else {
-     warning("cannot find 'type.fitted'. Returning the 'mean'.")
+     warning("cant find 'type.fitted'. Returning 'mean'.")
      "mean"
    }
 
@@ -1243,11 +1250,13 @@ rposgeom <- function(n, prob) {
                      c("mean", "lambda", "prob0"))[1]
 
     lambda <- eta2theta(eta, .link , earg = .earg )
-    ans <- switch(type.fitted,
-                  "mean"      = -lambda / expm1(-lambda),
-                  "lambda"    = lambda,
-                  "prob0"     = exp(-lambda))  # P(Y=0) as it were
-    label.cols.y(ans, colnames.y = extra$colnames.y, NOS = NOS)
+    ans <-
+    switch(type.fitted,
+       "mean"      = -lambda / expm1(-lambda),
+       "lambda"    = lambda,
+       "prob0"     = exp(-lambda))  # P(Y=0) as it were
+    label.cols.y(ans, colnames.y = extra$colnames.y,
+                 NOS = NOS)
   }, list( .link = link, .earg = earg ))),
   last = eval(substitute(expression({
     misc$link <- rep_len( .link , M)
@@ -1261,7 +1270,9 @@ rposgeom <- function(n, prob) {
     misc$M1 <- M1
     misc$expected <- TRUE
     misc$multipleResponses <- TRUE
-  }), list( .link = link, .earg = earg, .expected = expected ))),
+  }),
+  list( .link = link, .earg = earg,
+       .expected = expected ))),
   loglikelihood = eval(substitute(
     function(mu, y, w, residuals = FALSE, eta,
              extra = NULL, summation = TRUE) {
@@ -1285,7 +1296,8 @@ rposgeom <- function(n, prob) {
     okay1 <- all(is.finite(lambda)) &&
              all(lower.bound < lambda)
     okay1
-  }, list( .link = link, .earg = earg, .gt.1 = gt.1 ))),
+  },
+  list( .link = link, .earg = earg, .gt.1 = gt.1 ))),
 
 
   simslot = eval(substitute(
@@ -1297,8 +1309,10 @@ rposgeom <- function(n, prob) {
       warning("ignoring prior weights")
     eta <- predict(object)
     lambda <- eta2theta(eta, .link , earg = .earg )
-    rgaitdpois(nsim * length(lambda), lambda, truncate = 0)
-  }, list( .link = link, .earg = earg ))),
+    rgaitdpois(nsim * length(lambda), lambda,
+               truncate = 0)
+  },
+  list( .link = link, .earg = earg ))),
 
 
 
@@ -1309,21 +1323,25 @@ rposgeom <- function(n, prob) {
     temp6 <- expm1(lambda)
     dl.dlambda <- y / lambda - 1 - 1 / temp6
 
-    dlambda.deta <- dtheta.deta(lambda, .link , earg = .earg )
+    dlambda.deta <- dtheta.deta(lambda, .link , .earg )
     c(w) * dl.dlambda * dlambda.deta
   }), list( .link = link, .earg = earg ))),
   weight = eval(substitute(expression({
     if ( .expected ) {
-      ned2l.dlambda2 <- (1 + 1 / temp6) * (1/lambda - 1/temp6)
+      ned2l.dlambda2 <- (1 + 1 / temp6) *
+        (1/lambda - 1/temp6)
       wz <-  ned2l.dlambda2 * dlambda.deta^2
     } else {
-      d2l.dlambda2 <- y / lambda^2 - (1 + 1 / temp6 + 1) / temp6
-      d2lambda.deta2 <- d2theta.deta2(lambda, .link , earg = .earg)
+      d2l.dlambda2 <- y / lambda^2 -
+            (1 + 1 / temp6 + 1) / temp6
+  d2lambda.deta2 <- d2theta.deta2(lambda, .link , .earg)
       wz <- (dlambda.deta^2) * d2l.dlambda2 -
             dl.dlambda * d2lambda.deta2
     }
     c(w) * wz
-  }), list( .link = link, .earg = earg, .expected = expected ))))
+  }),
+  list( .link = link, .earg = earg,
+        .expected = expected ))))
 }  # pospoisson
 
 
@@ -1528,9 +1546,10 @@ rposgeom <- function(n, prob) {
     }
 
 
-  }), list( .link = link, .earg = earg,
-            .multiple.responses = multiple.responses,
-            .omit.constant = omit.constant ))),
+  }),
+  list( .link = link, .earg = earg,
+        .multiple.responses = multiple.responses,
+        .omit.constant = omit.constant ))),
 
   loglikelihood = eval(substitute(
     function(mu, y, w, residuals = FALSE, eta,
@@ -1608,7 +1627,8 @@ rposgeom <- function(n, prob) {
               if (is.numeric(extra$orig.w))
                 round(w / extra$orig.w) else round(w)
             }
-    rgaitdbinom(nsim * length(eta), nvec, binprob, truncate = 0)
+      rgaitdbinom(nsim * length(eta),
+                  nvec, binprob, truncate = 0)
   }, list( .link = link, .earg = earg,
           .multiple.responses = multiple.responses,
           .omit.constant = omit.constant ))),
@@ -1628,7 +1648,7 @@ rposgeom <- function(n, prob) {
                 round(w / extra$orig.w) else round(w)
             }
     binprob <- eta2theta(eta, .link , earg = .earg )
-    dmu.deta <- dtheta.deta(binprob, .link , earg = .earg )
+    dmu.deta <- dtheta.deta(binprob, .link , .earg )
 
     temp1 <- 1 - (1 - binprob)^nvec
     temp2 <-     (1 - binprob)^2
@@ -1638,8 +1658,9 @@ rposgeom <- function(n, prob) {
              (1 - binprob) * temp3 / temp1
 
     c(w) * dl.dmu * dmu.deta
-  }), list( .link = link, .earg = earg,
-            .multiple.responses = multiple.responses ))),
+  }),
+  list( .link = link, .earg = earg,
+        .multiple.responses = multiple.responses ))),
   weight = eval(substitute(expression({
 
     ned2l.dmu2 <- 1 / (binprob * temp1) +
@@ -1651,8 +1672,9 @@ rposgeom <- function(n, prob) {
 
     wz <- c(w) * ned2l.dmu2 * dmu.deta^2
     wz
-  }), list( .link = link, .earg = earg,
-            .multiple.responses = multiple.responses ))))
+  }),
+  list( .link = link, .earg = earg,
+        .multiple.responses = multiple.responses ))))
 }  # posbinomial
 
 
@@ -1810,7 +1832,8 @@ rposgeom <- function(n, prob) {
        ))),
   linkinv = eval(substitute(function(eta, extra = NULL) {
     type.fitted <-
-      if (length(extra$type.fitted)) extra$type.fitted else {
+        if (length(extra$type.fitted))
+            extra$type.fitted else {
         warning("cannot find 'type.fitted'. ",
                 "Returning the 'probs'.")
         "probs"
@@ -1831,7 +1854,8 @@ rposgeom <- function(n, prob) {
    ans <- switch(type.fitted,
                   "probs"      = fv,
                   "onempall0"  = AAA)
-    label.cols.y(ans, colnames.y = extra$colnames.y, NOS = NOS)
+    label.cols.y(ans, colnames.y = extra$colnames.y,
+                 NOS = NOS)
 }, list( .link = link, .earg = earg ))),
   last = eval(substitute(expression({
     extra$w   <- NULL   # Kill it off
@@ -1898,14 +1922,15 @@ rposgeom <- function(n, prob) {
   vfamily = c("posbernoulli.t"),
   validparams = eval(substitute(function(eta, y, extra = NULL) {
     probs <- eta2theta(eta, .link , earg = .earg )
-    okay1 <- all(is.finite(probs)) && all(0 < probs & probs < 1)
+    okay1 <- all(is.finite(probs)) &&
+        all(0 < probs & probs < 1)
     okay1
   }, list( .link = link, .earg = earg ))),
 
 
   deriv = eval(substitute(expression({
     probs <- eta2theta(eta, .link , earg = .earg )
-    dprobs.deta <- dtheta.deta(probs, .link , earg = .earg )
+    dprobs.deta <- dtheta.deta(probs, .link , .earg )
 
     logAA0 <- rowSums(log1p(-probs))
     AA0 <- exp(logAA0)
@@ -2157,7 +2182,8 @@ rposgeom <- function(n, prob) {
       fv <- (fv + prr) / AAA
     }
 
-    label.cols.y(fv, colnames.y = extra$colnames.y, NOS = tau)
+    label.cols.y(fv, colnames.y = extra$colnames.y,
+                 NOS = tau)
   }, list( .link = link, .earg = earg ))),
   last = eval(substitute(expression({
 
@@ -2232,8 +2258,8 @@ rposgeom <- function(n, prob) {
   }, list( .link = link, .earg = earg ))),
   vfamily = c("posbernoulli.b"),
   validparams = eval(substitute(function(eta, y, extra = NULL) {
-    cap.probs <- eta2theta(eta[, 1], .link , earg = .earg )
-    rec.probs <- eta2theta(eta[, 2], .link , earg = .earg )
+    cap.probs <- eta2theta(eta[, 1], .link , .earg )
+    rec.probs <- eta2theta(eta[, 2], .link , .earg )
     okay1 <- all(is.finite(cap.probs)) &&
              all(0 < cap.probs & cap.probs < 1) &&
              all(is.finite(rec.probs)) &&
@@ -2254,8 +2280,8 @@ rposgeom <- function(n, prob) {
 
 
   deriv = eval(substitute(expression({
-    cap.probs <- eta2theta(eta[, 1], .link , earg = .earg )
-    rec.probs <- eta2theta(eta[, 2], .link , earg = .earg )
+    cap.probs <- eta2theta(eta[, 1], .link , .earg )
+    rec.probs <- eta2theta(eta[, 2], .link , .earg )
     y0i  <- extra$y0i
     yr0i <- extra$yr0i
     yr1i <- extra$yr1i
@@ -2285,10 +2311,11 @@ rposgeom <- function(n, prob) {
 
 
 
-    dA.dcapprobs <- -tau * ((1 - QQQ) * (tau-1) *
-                            (1 - cap.probs)^(tau-2) +
-                     tau * (1 - cap.probs)^(2*tau -2)) / (
-                             1 - QQQ)^2
+    dA.dcapprobs <-
+        -tau * ((1 - QQQ) * (tau-1) *
+                (1 - cap.probs)^(tau-2) +
+         tau * (1 - cap.probs)^(2*tau -2)) / (
+                1 - QQQ)^2
 
 
 
@@ -2541,7 +2568,7 @@ rposgeom <- function(n, prob) {
         } else {
           matrix(runif(n * M), n, M)
         }
-      etastart <- theta2eta(mu.init, .link , earg = .earg )  # n x M
+      etastart <- theta2eta(mu.init, .link , .earg )
     }
     mustart <- NULL
   }), list( .link = link, .earg = earg,
@@ -2600,7 +2627,8 @@ rposgeom <- function(n, prob) {
         fv[, 3:tau] <- fv[, 3:tau] / AAA
       }
     }
-    label.cols.y(fv, colnames.y = extra$colnames.y, NOS = NOS)
+    label.cols.y(fv, colnames.y = extra$colnames.y,
+                 NOS = NOS)
   }, list( .link = link, .earg = earg ))),
   last = eval(substitute(expression({
     extra$w   <- NULL   # Kill it off
@@ -2728,7 +2756,8 @@ rposgeom <- function(n, prob) {
         (1 - y[, jay]) / (1 - prr[, jay]))
     }
 
-    deriv.ans <- c(w) * cbind(dl.dpc, dl.dpr[, -1]) * dprobs.deta
+    deriv.ans <- c(w) * cbind(dl.dpc, dl.dpr[, -1]) *
+        dprobs.deta
     deriv.ans
   }), list( .link = link,
             .earg = earg ))),
@@ -2858,7 +2887,8 @@ dpospois2 <- function(x, lambda, log = FALSE) {
   if (length(lambda) < L) lambda <- rep_len(lambda, L)
 
   ans <- dpois(x, lambda, log = TRUE) -
-         ppois(0, lambda, lower.tail = FALSE, log.p = TRUE)
+         ppois(0, lambda, lower.tail = FALSE,
+               log.p = TRUE)
   ans[x == 0] <- log(0)
   ans[lambda <= 0] <- NaN  # Handle lambda == 0
   if (log.arg)

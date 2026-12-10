@@ -13,6 +13,7 @@
 negbinomial(zero = "size", parallel = FALSE, deviance.arg = FALSE,
             type.fitted = c("mean", "quantiles"),
             percentiles = c(25, 50, 75), vfl = FALSE,
+            eq.1 = FALSE, eq.2 = FALSE,
             mds.min = 1e-3, nsimEIM = 500, cutoff.prob = 0.999,
             eps.trig = 1e-7, max.support = 4000, max.chunk.MB = 30,
             lmu = "loglink", lsize = "loglink",
@@ -218,7 +219,11 @@ Some general information is at
 
 
   }
+\item{eq.1, eq.2}{
+  Should be ignored for now.
+% See \code{\link{genpoisson1}}.
 
+  }
 
 \item{eps.trig}{
 Numeric.
@@ -779,6 +784,7 @@ The \pkg{VGAM} package for negative binomial regression.
   \code{\link{CommonVGAMffArguments}},
   \code{\link{simulate.vlm}},
   \code{\link[stats:ppoints]{ppoints}},
+  \code{\link{lr.test}},
   \code{\link{margeff}}.
 
 

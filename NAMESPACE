@@ -1,6 +1,5 @@
-# These functions are
-# Copyright (C) 1998-2025 T.W. Yee, University of Auckland.
-# All rights reserved.
+# 1998-2026 T. W. Yee, University of Auckland.
+
 
 
 
@@ -14,7 +13,24 @@ useDynLib(VGAM, .registration = TRUE)
 
 
 
-
+export(dweib, pweib, qweib, rweib)
+export(ofzeta, dofzeta)
+export(zetainv, zeta1link)
+export(dzagenpois0, rzagenpois0)
+export(dztgenpois0, rztgenpois0)
+export(zagenpoisson0, zfgenpoisson0, zfpoisson, zfpoissonff)
+export(zfgeometric)
+export(lognegloglink, nonclogloglink)
+export(is.flated,
+       is.0flated,  #is.0flat,
+       is.0inflated, is.0inf,
+       is.0deflated, is.0def)
+export(multinomial1)
+export(is.non0)
+export(derivmat9)
+export(dNB1, rNB1)
+export(lr.test)
+importFrom("stats", "complete.cases")
 export(copsd, copsdvglm)
 S3method("copsd3", "default")
 S3method("copsd3", "glm")
@@ -543,9 +559,7 @@ eijfun,
 ResSS.vgam,
 valt0.control,
 trivial.constraints,
-vcontrol.expression,
-vplot, vplot.default, vplot.factor, vplot.list,
-vplot.matrix, vplot.numeric, vvplot.factor)
+vcontrol.expression)
 
 
 export(
@@ -1022,7 +1036,7 @@ vgam.control, vgam, vglm.control, vglm,
 vsmooth.spline,
 weibull.mean, weibullR,
 dzabinom, pzabinom, qzabinom, rzabinom, zabinomial, zabinomialff,
-dzageom, pzageom, qzageom, rzageom, zageometric, zageometricff,
+dzageom, pzageom, qzageom, rzageom, zageometric,
 dzanegbin, pzanegbin, qzanegbin, rzanegbin, zanegbinomial, zanegbinomialff,
 dzapois, pzapois, qzapois, rzapois, zapoisson, zapoissonff,
 dzibinom, pzibinom, qzibinom, rzibinom, zibinomial, zibinomialff,
@@ -1082,12 +1096,19 @@ deviance,
 cdf, df.residual,
 lv, latvar, Max, Opt, Tol,
 biplot, deplot, lvplot, qtplot, rlplot, meplot,
-trplot, vplot,
+trplot,
 formula, case.names, variable.names,
 weights,
 persp)
 
 
  exportMethods(AIC, AICc, summary, plot, logLik, coef, vcov)
+
+
+
+
+export(vplot, vplot.default, vplot.factor, vplot.list,
+       vplot.matrix, vplot.numeric, vvplot.factor)
+
 
 

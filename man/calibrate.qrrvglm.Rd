@@ -257,13 +257,12 @@ Cambridge.
 
 }
 \author{T. W. Yee.
-Recent work on the standard errors by
-David Zucker and
-Sam Oman at HUJI
+Work on the standard errors by
+David Zucker at HUJI
 is gratefully acknowledged---these are returned in the
 \code{vcov} component and provided inspiration for \code{lr.confint}
 and \code{cf.confint}.
-A joint publication is being prepared on this subject.
+A publication is being prepared on this subject.
 
 
 

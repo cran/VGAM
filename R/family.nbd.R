@@ -1,6 +1,24 @@
-# These functions are
-# Copyright (C) 1998-2025 T.W. Yee, University of Auckland.
-# All rights reserved.
+# 1998-2026 T. W. Yee, University of Auckland.
+
+
+
+
+
+
+
+
+
+
+
+
+
+dNB1 <- function(x, phi0, mu, log = FALSE)
+    dnbinom(x, mu / (phi0 - 1) , mu = mu, log = log)
+
+rNB1 <- function(n, phi0, mu)
+    rnbinom(n, mu / (phi0 - 1) , mu = mu)
+
+
 
 
 
@@ -249,6 +267,8 @@ negbinomial.control <- function(save.weights = FALSE, ...) {
            type.fitted = c("mean", "quantiles"),
            percentiles = c(25, 50, 75),
            vfl = FALSE,  # 20240203
+           eq.1 = FALSE,  # 20260525
+           eq.2 = FALSE,  # 20260525
            mds.min = 1e-3,
            nsimEIM = 500,
            cutoff.prob = 0.999,  # Maxiter = 5000,
@@ -275,6 +295,16 @@ negbinomial.control <- function(save.weights = FALSE, ...) {
   if (!isFALSE(vfl) && !isTRUE(vfl))
     stop("argument 'vfl' must be TRUE or FALSE")
 
+  pvector <- NULL  # Remove this entirely?
+  if (!isFALSE(eq.1) && !isTRUE(eq.1))
+    stop("'eq.1' must be a single logical")
+  if (vfl && eq.1)  # yettodo; both might be okay
+    stop("Cannot have 'eq.1' and 'vfl' both TRUE")
+
+  if (!isFALSE(eq.2) && !isTRUE(eq.2))
+    stop("'eq.2' must be a single logical")
+  if (vfl && eq.2)  # yettodo; both might be okay
+    stop("Cannot have 'eq.2' and 'vfl' both TRUE")
 
   type.fitted <- match.arg(type.fitted,
                  c("mean", "quantiles"))[1]
@@ -361,6 +391,11 @@ negbinomial.control <- function(save.weights = FALSE, ...) {
            .emunb = emunb, .esize = esize ))),
 
   constraints = eval(substitute(expression({
+    constraints.orig <- constraints
+    M1 <- 2
+    NOS <- M / M1
+
+
     constraints <- cm.VGAM(matrix(1, M, 1), x = x,
                        bool = .parallel ,
                        constraints = constraints)
@@ -395,12 +430,60 @@ negbinomial.control <- function(save.weights = FALSE, ...) {
 
 
 
+
+  if (FALSE) {  # 20260604 decomissioning this
+    pvector <- as.vector(as.numeric( .pvector ))
+    if (length(pvector) && length(pvector) != NOS)
+      stop("length(pvector) is incorrect")
+    use.mat1 <- if (length(pvector)) {
+      kronecker(diag(pvector), rbind(1, 0))
+    } else
+      kronecker(diag(NOS), rbind(1, 0))
+    use.mat2 <- if (length(pvector))
+      kronecker(cbind(pvector), rbind(1, 0)) else 
+      kronecker(matrix(1, NOS, 1), rbind(1, 0))
+    cm1.1 <- cmk.1 <- use.mat1
+    con.1 <- cm.VGAM(use.mat2,
+                     x = x,
+                     bool = .eq.1 ,  #
+                     constraints = constraints.orig,
+                     apply.int = TRUE,
+                     cm.default           = cmk.1,
+                     cm.intercept.default = cm1.1)
+
+    cm1.2 <-
+    cmk.2 <- kronecker(diag(NOS), rbind(0, 1))
+    con.2 <- cm.VGAM(kronecker(matrix(1, NOS, 1),
+                               rbind(0, 1)),
+                     x = x,
+                     bool = .eq.2 ,  #
+                     constraints = constraints.orig,
+                     apply.int = TRUE,
+                     cm.default           = cmk.2,
+                     cm.intercept.default = cm1.2)
+
+
+
+    con.use <- con.1
+    for (kloc in seq_along(con.1)) {
+
+
+      con.use[[kloc]] <- interleave.cmat(con.1[[kloc]],
+                                         con.2[[kloc]])
+
+    }  # kloc
+    constraints <- con.use
+  }  # if (FALSE)
+
+
+
     constraints <- cm.zero.VGAM(constraints,
              x = x, .zero , M = M,
              predictors.names = predictors.names,
              M1 = 2)
   }),
-  list( .parallel = parallel, .vfl = vfl,
+  list( .eq.1 = eq.1, .eq.2 = eq.2, .pvector = pvector,
+        .parallel = parallel, .vfl = vfl,
         .lmu = lmunb, .lsize = lsize,
         .zero = zero ))),
 
@@ -410,6 +493,7 @@ negbinomial.control <- function(save.weights = FALSE, ...) {
     list(M1    = 2,
          Q1    = 1,
          charfun = TRUE,
+         eq.1 = .eq.1 , eq.2 = .eq.2 ,
          expected = TRUE,
          imethod = .imethod ,
          mds.min = .mds.min ,
@@ -427,7 +511,8 @@ negbinomial.control <- function(save.weights = FALSE, ...) {
          cutoff.prob = .cutoff.prob
          )
   },
-  list( .zero = zero, .lsize = lsize,
+  list(  .eq.1 = eq.1, .eq.2 = eq.2,
+         .zero = zero, .lsize = lsize,
         .lmunb = lmunb,
         .type.fitted = type.fitted,
         .percentiles = percentiles ,
@@ -444,7 +529,8 @@ negbinomial.control <- function(save.weights = FALSE, ...) {
     vecTF <- c(TRUE, FALSE)
     M1 <- 2
     NOS <- ncol(eta) / M1
-    kmat <- eta2theta(eta[, !vecTF, drop = FALSE], .lsize , .esize )
+    kmat <- eta2theta(eta[, !vecTF, drop = FALSE],
+                      .lsize , .esize )
     munb <- if ( .lmunb == "nbcanlink") {
       kmat / expm1(-eta[, vecTF, drop = FALSE])
     } else {
@@ -456,6 +542,8 @@ negbinomial.control <- function(save.weights = FALSE, ...) {
                 pnbinom(y    , mu = munb, size = kmat)))
   }, list( .lmunb = lmunb, .emunb = emunb,
            .lsize = lsize, .esize = esize ))),
+
+
 
   initialize = eval(substitute(expression({
     M1 <- 2

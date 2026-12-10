@@ -17,7 +17,8 @@
 poissonff(link = "loglink", imu = NULL, imethod = 1,
   parallel = FALSE, zero = NULL, bred = FALSE,
   earg.link = FALSE, type.fitted = c("mean", "quantiles"),
-  percentiles = c(25, 50, 75), bhhh = FALSE, oim.bhhh = NULL)
+  percentiles = c(25, 50, 75), bhhh = FALSE, oim.bhhh = NULL,
+  eoim = FALSE, smallno = 0.0001)
 }
 %- maybe also 'usage' for other objects documented here.
 \arguments{
@@ -87,6 +88,10 @@ poissonff(link = "loglink", imu = NULL, imethod = 1,
   }
   \item{bhhh, oim.bhhh}{
   Details at \code{\link{CommonVGAMffArguments}}.
+
+  }
+  \item{eoim, smallno}{
+  Experimental.
 
   }
 }
@@ -206,6 +211,7 @@ poissonff(link = "loglink", imu = NULL, imethod = 1,
     \code{\link{V1}},
     \code{\link{V2}},
     \code{\link{residualsvglm}},
+    \code{\link{lr.test}},
     \code{\link{margeff}}.
 
 

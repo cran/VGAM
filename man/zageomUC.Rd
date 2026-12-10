@@ -7,8 +7,9 @@
 %- Also NEED an '\alias' for EACH other topic documented here.
 \title{ Zero-Altered Geometric Distribution }
 \description{
-  Density, distribution function, quantile function and random
-  generation for the zero-altered geometric distribution with
+  Density, distribution function, quantile
+  function and random generation for the
+  zero-altered geometric distribution with
   parameter \code{pobs0}.
 
 }
@@ -33,15 +34,17 @@ rzageom(n, prob, pobs0 = 0)
 
   }
   \item{pobs0}{
-  Probability of (an observed) zero, called \eqn{pobs0}.
-  The default value of \code{pobs0 = 0} corresponds
-  to the response having a positive geometric distribution.
+  Probability of (an observed) zero, called
+  \eqn{pobs0}.  The default value of \code{pobs0
+  = 0} corresponds to the response having a
+  positive geometric distribution.
 
   }
 }
 \details{
-  The probability function of \eqn{Y} is 0 with probability
-  \code{pobs0}, else a positive geometric(prob) distribution.
+  The probability function of \eqn{Y} is 0 with
+  probability \code{pobs0}, else a positive
+  geometric(prob) distribution.
 
 }
 \value{
@@ -54,8 +57,9 @@ rzageom(n, prob, pobs0 = 0)
 %\references{ }
 \author{ T. W. Yee }
 \note{
-  The argument \code{pobs0} is recycled to the required length,
-  and must have values which lie in the interval \eqn{[0,1]}.
+  The argument \code{pobs0} is recycled to the
+  required length, and must have values which
+  lie in the interval \eqn{[0,1]}.
 
 }
 

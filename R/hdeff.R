@@ -1,6 +1,5 @@
-# These functions are
-# Copyright (C) 1998-2025 T.W. Yee, University of Auckland.
-# All rights reserved.
+# 1998-2026 T. W. Yee, University of Auckland.
+
 
 
 
@@ -1057,30 +1056,33 @@ seglines <-
 
 
 
-copsvglm <-
+ copsvglm <-
   function(object,
-           level = 0.999,   #1 - 1e-6,
+           level = 0.95,   #1 - 1e-6,
            beta.range = confint(object, level = level),
-           muxrange = 4,  # 2, or 4, or 7, or...
-           iter.max = 8,  # Gridsearch  # Not 20,
+           muxrange = 1.5,  # Was 4. 2, or 7, or...
+           iter.max = 20,  # Was 8
            tol = 1e-5,  # 4 optim()
            subset = NULL,  # 20250219
-           do1 = TRUE,  # F 4 propodds()
+           with1 = TRUE,  # F 4 propodds()
+           trace = FALSE,  # 20260620
            slowtrain = FALSE,  # TRUE,
            ...) {
-  T <- TRUE; F <- FALSE
+  T <- TRUE; F <- FALSE; subset.arg <- subset
   if (is.null(subset)) {
     subset <- TRUE
+  } else {
+    with1 <- FALSE  # 'subset' overrides 'with1'
   }
 
-  if (length(muxrange) != 1 || muxrange < 1.1)
-    stop("'muxrange' must be > 1.1")
+  if (length(muxrange) != 1 || muxrange < 1)
+    stop("'muxrange' must be > 1")
   if (!is.Numeric(iter.max, positive = TRUE,
        length.arg = 1, integer.valued = TRUE) ||
       iter.max <= 2)
     stop("'iter.max' must be an integer > 2")
-  if (!isFALSE(do1) && !isTRUE(do1))
-    stop("'do1' must be TRUE or FALSE")
+  if (!isFALSE(with1) && !isTRUE(with1))
+    stop("'with1' must be TRUE or FALSE")
 
 
   M <- npred(object)
@@ -1094,14 +1096,16 @@ copsvglm <-
   Hlist <- constraints(object)
   has.intercept <- names(Hlist[1]) == "(Intercept)"
   if (has.intercept) {
-    if (do1) {
+    if (with1) {
       ind.ok <- unique(c(1:ncol(Hlist[[1]]), ind.ok))
     } else {
-      ind.ok <- setdiff(ind.ok, 1:ncol(Hlist[[1]]))
-      if (!length(ind.ok))
-        stop("No coefficients! Change 'subset' or set ",
-             "'do1 = TRUE'")
-    }
+      if (is.null(subset.arg)) {
+        ind.ok <- setdiff(ind.ok, 1:ncol(Hlist[[1]]))
+        if (!length(ind.ok))
+          stop("No coefficients! Change 'subset' or ",
+               "set 'with1 = TRUE'")
+      }
+    }  # !with1
   }  # has.intercept
 
 
@@ -1134,7 +1138,7 @@ copsvglm <-
   }  # newinfo
 
 
-  gridpts <- 1 + 2 * iter.max
+  gridpts <- 1 + 2 * iter.max  # Symmetric about 0
   gmat <- matrix(NA_real_, p.VLM, gridpts)
   tmp <- 1:iter.max
   nmgmat <- as.character(sort(c(-tmp, 0, tmp)))
@@ -1144,7 +1148,7 @@ copsvglm <-
   gmat[,  '1'] <- beta.range[, 2]
   gmat[, '-1'] <- beta.range[, 1]
   if (iter.max > 1)  # Redundant
-    for (iter in 2:iter.max) {
+    for (iter in 2:iter.max) {  # Expand out the grid
       muxr <- muxrange * iter  # Linear spread
       acit <- as.character( iter)
       Acit <- as.character(-iter)
@@ -1153,27 +1157,66 @@ copsvglm <-
       gmat[, Acit] <- midpts - muxr *
                      (midpts - beta.range[, 1])
     }  # for iter
+  if (trace) {
+    cat("Grid matrix transposed:\n")
+    print( t(gmat[ind.ok, ]) )
+  }
+
+
     for (rr in ind.ok)   #1:nrow(gmat)
       for (cc in 1:ncol(gmat))
         jmat[rr, cc] <- newinfo(gmat[rr, cc], rr)
+  if (trace) {
+    cat("\nInformation matrix on the grid, ",
+        "transposed:\n")
+    print( t(jmat[ind.ok, ]) )
+  }
 
   initLHS <- initRHS <- numeric(p.VLM)
   for (rr in ind.ok) {  # 1:p.VLM
     wmax <- which.max(jmat[rr, ])
-    if (wmax %in% c(1, ncol(jmat)))
+    if (wmax %in% c(1, ncol(jmat)))  # At boundary:
       stop("try increasing 'iter.max' and/or 'muxrange'")
     initLHS[rr] <- gmat[rr, wmax - 1]  # Bracket the
     initRHS[rr] <- gmat[rr, wmax + 1]  # maximum
   }  # rr
+  if (trace) {
+    cat("\nLHS and RHS bracketing the roots:\n")
+    matt <- cbind(initLHS, initRHS)
+    rownames(matt) <- rownames(gmat)
+    print( matt[ind.ok, ] )
+  }
 
+
+  oddsmat <- matrix(NA_real_, p.VLM, 4,
+    dimnames = list(nmcobj,
+                    c("Coefficient", "initLHS",
+                      "initRHS", "StdzedLocn")))
   copsvec <- cobj  # Named storage
   for (rr in ind.ok) {  # 1:p.VLM
     ofit <- optimize(newinfo, maximum = TRUE,
                      lower = initLHS[rr],
                      upper = initRHS[rr],
                      tol = tol, jkay = rr)
+    both.param <- c(initLHS[rr], initRHS[rr])
+    if (trace) {
+      stdlocn <- (ofit$maximum - both.param[1] ) / (
+                 diff(range(both.param)))
+      oddsmat[rr, ] <- c(rr, both.param, stdlocn)
+    }
+
+
+    if (any(abs(ofit$maximum - both.param) <
+        diff(range(both.param)) * 1e-5))
+      warning("optimize() solution found very close ",
+              "to the endpoints")
     copsvec[rr] <- ofit$maximum
   }  # rr
+
+  if (trace) {
+    cat("\nStandardized locations of the roots:\n")
+    print( oddsmat[ind.ok, ] )
+  }
 
   copsvec[ind.ok]
 }  # copsvglm
@@ -1308,18 +1351,20 @@ DDfun <- function(expr, name, order = 0) {
 
 hdeffsev <-
   function(object,
-           hdiff = 0.005,
+           hstep = 0.1,
            eta0 = 0,
            subset = NULL,
-           maxderiv = 6,
+           maxderiv = 8,
            severity.table = c("None", "Faint",
              "Weak", "Moderate", "Strong",
              "ExtremeI",
              "ExtremeII",
              "ExtremeIII",
-             "ExtremeIV+",
+             "ExtremeIV",
+             "ExtremeV",
+             "ExtremeVI+",
              "Undetermined"),  # Needed, last
-           lookup = c(0, 0.5, 0.7, 1, 1.3, 2:5),
+           lookup = c(0, 0.5, 0.7, 1, 1.3, 2:7),
            tx.some = TRUE,  # log, cauchit
            wsdmvec = NULL,  # Can input here
            ...) {
@@ -1333,7 +1378,7 @@ hdeffsev <-
   vecTF <- FALSE
   wvec <- if (length(wsdmvec)) wsdmvec else
     wsdm(object, eta0 = eta0,
-         subset = subset, hdiff = hdiff,
+         subset = subset, hstep = hstep,
          maxderiv = maxderiv, ...)
   ans1 <- character(length(wvec))
   names(ans1) <- names(wvec)
@@ -1364,39 +1409,41 @@ hdeffsev <-
 
 
 
-
 cops3 <- function(object, ...) UseMethod("cops3")
 
 
-cops3.default <-
+ cops3.default <-
   function(object, ...)
     stop("there is no default method!!")
 
 
-cops3.glm <-
+ cops3.glm <-
   function(object,
-           level = 0.999,   #1 - 1e-6,
+           level = 0.95,   #1 - 1e-6,
            beta.range = confint.default(object,
                                         level = level),
-           muxrange = 4,  # 2, or 4, or 7, or...
-           iter.max = 8,  # Gridsearch  # Not 20,
+           muxrange = 1.5,  # Was 4. 2, or 7, or...
+           iter.max = 20,  # Gridsearch  # Was 8
            tol = 1e-5,  # 4 optim()
            subset = NULL,  # 20250219
-           do1 = TRUE,  # F 4 propodds()
+           with1 = TRUE,  # F 4 propodds()
+           trace = FALSE,  # 20260620
            ...) {
-  T <- TRUE; F <- FALSE
+  T <- TRUE; F <- FALSE; subset.arg <- subset
   if (is.null(subset)) {
     subset <- TRUE
+  } else {
+    with1 <- FALSE  # 'subset' overrides 'with1'
   }
 
-  if (length(muxrange) != 1 || muxrange < 1.1)
-    stop("'muxrange' must be > 1.1")
+  if (length(muxrange) != 1 || muxrange < 1)
+    stop("'muxrange' must be > 1")
   if (!is.Numeric(iter.max, positive = TRUE,
        length.arg = 1, integer.valued = TRUE) ||
       iter.max <= 2)
     stop("'iter.max' must be an integer > 2")
-  if (!isFALSE(do1) && !isTRUE(do1))
-    stop("'do1' must be TRUE or FALSE")
+  if (!isFALSE(with1) && !isTRUE(with1))
+    stop("'with1' must be TRUE or FALSE")
 
 
   M <- 1   #npred(object)
@@ -1421,14 +1468,16 @@ cops3.glm <-
   names(Hlist) <-
     c(if (has.intercept) "(Intercept)" else NULL, tltmp)
   if (has.intercept) {
-    if (do1) {
+    if (with1) {
       ind.ok <- unique(c(1:ncol(Hlist[[1]]), ind.ok))
-    } else {
-      ind.ok <- setdiff(ind.ok, 1:ncol(Hlist[[1]]))
-      if (!length(ind.ok))
-        stop("No coefficients! Change 'subset' or set ",
-             "'do1 = TRUE'")
-    }
+    } else {  # 'subset' overrides 'with1':
+      if (is.null(subset.arg)) {
+        ind.ok <- setdiff(ind.ok, 1:ncol(Hlist[[1]]))
+        if (!length(ind.ok))
+          stop("No coefficients! Change 'subset' or ",
+               "set 'with1 = TRUE'")
+      }
+    }  # !with1
   }  # has.intercept
 
 
@@ -1456,7 +1505,7 @@ cops3.glm <-
   }  # newinfo
 
 
-  gridpts <- 1 + 2 * iter.max
+  gridpts <- 1 + 2 * iter.max  # Symmetric about 0
   gmat <- matrix(NA_real_, p.VLM, gridpts)
   tmp <- 1:iter.max
   nmgmat <- as.character(sort(c(-tmp, 0, tmp)))
@@ -1467,7 +1516,7 @@ cops3.glm <-
   gmat[,  '1'] <- beta.range[, 2]
   gmat[, '-1'] <- beta.range[, 1]
   if (iter.max > 1)  # Redundant
-    for (iter in 2:iter.max) {
+    for (iter in 2:iter.max) {  # Expand out the grid
       muxr <- muxrange * iter  # Linear spread
       acit <- as.character( iter)
       Acit <- as.character(-iter)
@@ -1476,27 +1525,66 @@ cops3.glm <-
       gmat[, Acit] <- midpts - muxr *
                      (midpts - beta.range[, 1])
     }  # for iter
-    for (rr in ind.ok)   #1:nrow(gmat)
-      for (cc in 1:ncol(gmat))
-        jmat[rr, cc] <- newinfo(gmat[rr, cc], rr)
+  if (trace) {
+    cat("Grid matrix transposed:\n")
+    print( t(gmat[ind.ok, ]) )
+  }
+
+
+  for (rr in ind.ok)   #1:nrow(gmat)
+    for (cc in 1:ncol(gmat))
+      jmat[rr, cc] <- newinfo(gmat[rr, cc], rr)
+  if (trace) {
+    cat("\nInformation matrix on the grid, ",
+        "transposed:\n")
+    print( t(jmat[ind.ok, ]) )
+  }
 
   initLHS <- initRHS <- numeric(p.VLM)
   for (rr in ind.ok) {  # 1:p.VLM
     wmax <- which.max(jmat[rr, ])
-    if (wmax %in% c(1, ncol(jmat)))
+    if (wmax %in% c(1, ncol(jmat)))  # At boundary:
       stop("try increasing 'iter.max' and/or 'muxrange'")
     initLHS[rr] <- gmat[rr, wmax - 1]  # Bracket the
     initRHS[rr] <- gmat[rr, wmax + 1]  # maximum
   }  # rr
+  if (trace) {
+    cat("\nLHS and RHS bracketing the roots:\n")
+    matt <- cbind(initLHS, initRHS)
+    rownames(matt) <- rownames(gmat)
+    print( matt[ind.ok, ] )
+  }
 
+
+  oddsmat <- matrix(NA_real_, p.VLM, 4,
+    dimnames = list(nmcobj,
+                    c("Coefficient", "initLHS",
+                      "initRHS", "StdzedLocn")))
   copsvec <- cobj  # Named storage
   for (rr in ind.ok) {  # 1:p.VLM
     ofit <- optimize(newinfo, maximum = TRUE,
                      lower = initLHS[rr],
                      upper = initRHS[rr],
                      tol = tol, jkay = rr)
+    both.param <- c(initLHS[rr], initRHS[rr])
+    if (trace) {
+      stdlocn <- (ofit$maximum - both.param[1] ) / (
+                 diff(range(both.param)))
+      oddsmat[rr, ] <- c(rr, both.param, stdlocn)
+    }
+
+
+    if (any(abs(ofit$maximum - both.param) <
+        diff(range(both.param)) * 1e-5))
+      warning("optimize() solution found very close ",
+              "to the endpoints")
     copsvec[rr] <- ofit$maximum
   }  # rr
+
+  if (trace) {
+    cat("\nStandardized locations of the roots:\n")
+    print( oddsmat[ind.ok, ] )
+  }
 
   copsvec[ind.ok]
 }  # cops3.glm
@@ -1506,7 +1594,8 @@ cops3.glm <-
 
 
 copsdvglm <-
-    function(object, doffset = 0.1,
+    function(object,
+             doffset = 1,  # 0.1 or 1
              ...) {
   if (!is.Numeric(doffset, 1L, positive = TRUE))
     stop("bad input for 'doffset'")
@@ -1536,7 +1625,8 @@ copsd3.default <-
   function(object, ...)
     stop("there is no default method!!")
 copsd3.glm <-
-    function(object, doffset = 0.1,
+    function(object,
+             doffset = 1,  # 0.1 or 1
              ...) {
   cc.tmp <- abs(cops3(object, ...))
   cf.tmp <- abs(coef(object))

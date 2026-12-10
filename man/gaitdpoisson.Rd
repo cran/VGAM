@@ -713,6 +713,20 @@ Generally altered, inflated, truncated and deflated regression.
 \emph{Statistical Science}, \bold{39}, 568--588.
 
 
+Yee, T. W. and Frigau, L. and Ma, C. (2025).
+Heaping and seeping,
+GAITD regression and
+doubly constrained reduced-rank vector
+generalized linear models
+in smoking studies.
+\emph{Annals of Applied Statistics},
+\bold{19}, 3045--3070.
+
+% fyi, its issue 4.
+
+
+
+
 
 % count data.
 %, \bold{3}, 15--41.

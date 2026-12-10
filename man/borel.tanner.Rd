@@ -1,9 +1,9 @@
 \name{borel.tanner}
 \alias{borel.tanner}
 %- Also NEED an '\alias' for EACH other topic documented here.
-\title{Borel-Tanner Distribution Family Function}
+\title{Borel--Tanner Distribution Family Function}
 \description{
-  Estimates the parameter of a Borel-Tanner distribution
+  Estimates the parameter of a Borel--Tanner distribution
   by maximum likelihood estimation.
 
 
@@ -36,16 +36,16 @@ borel.tanner(Qsize = 1, link = "logitlink", imethod = 1)
   }
 }
 \details{
-  The Borel-Tanner distribution (Tanner, 1953) describes the
-  distribution of the total number of customers served before a
-  queue vanishes given a single queue with random arrival times
-  of customers (at a constant rate \eqn{r} per unit time, and
-  each customer taking a constant time \eqn{b} to be served).
-  Initially the queue has \eqn{Q} people and the first one starts
-  to be served.
-  The two parameters appear in the density only in the form of the
-  product \eqn{rb}, therefore we use \eqn{a=rb}, say, to denote
-  the single parameter to be estimated.  The density function is
+  The Borel--Tanner distribution (Tanner, 1953) describes the
+  distribution of the total number of customers served before
+  a queue vanishes given a single queue with random arrival
+  times of customers (at a constant rate \eqn{r} per unit
+  time, and each customer taking a constant time \eqn{b} to
+  be served).  Initially the queue has \eqn{Q} people and the
+  first one starts to be served.  The two parameters appear
+  in the density only in the form of the product \eqn{rb},
+  therefore we use \eqn{a=rb}, say, to denote the single
+  parameter to be estimated.  The density function is
   \deqn{f(y;a) =
   \frac{ Q }{(y-Q)!} y^{y-Q-1} a^{y-Q}  \exp(-ay)
   }{%
@@ -58,14 +58,14 @@ borel.tanner(Qsize = 1, link = "logitlink", imethod = 1)
   distribution to be proper.
   The Borel distribution is a basic Lagrangian distribution of the
   first kind.
-  The Borel-Tanner distribution is an \eqn{Q}-fold convolution of the
+  The Borel--Tanner distribution is an \eqn{Q}-fold convolution of the
   Borel distribution.
 
 
-  The mean is \eqn{Q/(1-a)} (returned as the fitted values) and the
-  variance is \eqn{Q a / (1-a)^3}{Q*a/(1-a)^3}.
-  The distribution has a very long tail unless \eqn{a} is small.
-  Fisher scoring is implemented.
+  The mean is \eqn{Q/(1-a)} (returned as the fitted values)
+  and the variance is \eqn{Q a / (1-a)^3}{Q*a/(1-a)^3}.
+  The distribution has a very long tail unless \eqn{a}
+  is small.  Fisher scoring is implemented.
 
 
 }

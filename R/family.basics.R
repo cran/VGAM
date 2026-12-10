@@ -1,6 +1,5 @@
-# These functions are
-# Copyright (C) 1998-2025 T.W. Yee, University of Auckland.
-# All rights reserved.
+# 1998-2026 T. W. Yee, University of Auckland.
+
 
 
 
@@ -424,7 +423,7 @@ subsetc <-
     print(names(constraints) )
     cat("\nnames(attr(x, 'assign'))\n")
     print( nasgn )
-    stop("The above do not match; 'constraints' is half-pie")
+    warning("The above do not match; 'constraints' is half-pie")
   }
 
 
@@ -1076,7 +1075,8 @@ if (FALSE)
 
 
 
-  if (length(wz <- object@weights) && !ignore.slot && !deriv.arg) {
+  if (length(wz <- object@weights) &&
+      !ignore.slot && !deriv.arg) {
     return(wz)
   }
 
@@ -1089,6 +1089,8 @@ if (FALSE)
       extra <- extra[[1]]
     }
   }
+  if (any(slotNames(object) == "post"))  # 20261006
+    post <- object@post
   mu <- object@fitted.values
   if (any(slotNames(object) == "predictors"))
     eta <- object@predictors

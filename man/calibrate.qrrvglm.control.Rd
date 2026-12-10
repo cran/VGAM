@@ -76,14 +76,14 @@ calibrate.qrrvglm.control(object, trace = FALSE, method.optim = "BFGS",
 
 
 }
-\references{
+% \references{
 
-Yee, T. W. (2020).
-On constrained and unconstrained quadratic ordination.
-\emph{Manuscript in preparation}.
+% Yee, T. W. (2020).
+% On constrained and unconstrained quadratic ordination.
+% \emph{Manuscript in preparation}.
 
 
-}
+% }
 % \author{T. W. Yee}
 \note{
   Despite the name of this function, CAO models are handled

@@ -42,15 +42,17 @@ rzanegbin(n, size, munb, pobs0 = 0)
   }
   \item{pobs0}{
   Probability of zero, called \eqn{pobs0}.
-  The default value of \code{pobs0 = 0} corresponds
-  to the response having a positive negative binomial distribution.
+  The default value of \code{pobs0 = 0}
+  corresponds to the response having a positive
+  negative binomial distribution.
 
   }
 }
 \details{
   The probability function of \eqn{Y} is 0 with
-  probability \code{pobs0}, else a positive negative
-  binomial(\eqn{\mu_{nb}}{munb}, size) distribution.
+  probability \code{pobs0}, else a positive
+  negative binomial(\eqn{\mu_{nb}}{munb},
+  size) distribution.
 
 
 }
@@ -65,8 +67,9 @@ rzanegbin(n, size, munb, pobs0 = 0)
 %\references{ }
 \author{ T. W. Yee }
 \note{
-  The argument \code{pobs0} is recycled to the required length,
-  and must have values which lie in the interval \eqn{[0,1]}.
+  The argument \code{pobs0} is recycled to the
+  required length, and must have values which
+  lie in the interval \eqn{[0,1]}.
 
 
 }

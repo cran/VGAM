@@ -1,6 +1,5 @@
-# These functions are
-# Copyright (C) 1998-2025 T.W. Yee, University of Auckland.
-# All rights reserved.
+# 1998-2026 T. W. Yee, University of Auckland.
+
 
 
 
@@ -30,11 +29,12 @@ summaryvglm <-
            subset = NULL,
            omit1s = TRUE,
            wsdm.arg = FALSE,  # 20241116
-           hdiff = 0.005,  # 20250110
-           retry = TRUE,   # FALSE,
-           mux.hdiff = 1,
+           copsd.arg = FALSE,  # 20260724
+           hstep = 0.1,  # 20250110 was 0.005
+           retry = FALSE,   # TRUE,   # FALSE,
+           mux.hstep = 1,
            eps.wsdm = 0.15,
-           Mux.div = 3,
+           Mux.div = 2,
            doffset.wsdm = NULL,  # 20241120
            ...  # Added 20151211
           ) {
@@ -163,24 +163,41 @@ summaryvglm <-
   if (!isFALSE(wsdm.arg) && !isTRUE(wsdm.arg))
     stop("bad input for argument 'wsdm.arg'")
   answer@post$wsdm.arg <- wsdm.arg  # Save it
-  if (!wsdm.arg) return(answer)  # Exit now.
-  dmax.WSDM <- 4  # max.deriv; zzzz
-  upsvec <-
-    wsdm(object, maxderiv = dmax.WSDM,
-         doffset = doffset.wsdm,
-         hdiff = hdiff,  # Do via attr:
-         retry = retry,
-         mux.hdiff = mux.hdiff,
-         subset = subset,
-         eps.wsdm = eps.wsdm,
-         Mux.div = Mux.div,
-         warn.retry = FALSE)  # No warning here
-  answer@coef3 <-  # Insert WSDM as 4th coln
+  if (wsdm.arg) {
+    dmax.WSDM <- 4  # max.deriv; zzzz
+    upsvec <-
+      wsdm(object,   # maxderiv = dmax.WSDM,
+           doffset = doffset.wsdm,
+           hstep = hstep,  # Do via attr:
+           retry = retry,
+           mux.hstep = mux.hstep,
+           subset = subset,
+           eps.wsdm = eps.wsdm,
+           Mux.div = Mux.div,
+           warn.retry = FALSE)  # No warning here
+    answer@coef3 <-  # Insert WSDM as 4th coln
+      cbind(answer@coef3,
+            "WSDM" = round(upsvec, digits = 2))
+      answer@post$WSDM <- upsvec  # No round()
+     answer@post$max.deriv.WSDM <- dmax.WSDM
+      answer@post$wsdm.arg <- wsdm.arg
+  }  # wsdm.arg
+
+
+
+  if (!isFALSE(copsd.arg) && !isTRUE(copsd.arg))
+    stop("bad input for argument 'copsd.arg'")
+  answer@post$copsd.arg <- copsd.arg  # Save it
+  if (!copsd.arg) return(answer)  # Exit now.
+  copvec <-
+   copsd(object    # maxderiv = dmax.WSDM,
+         )  # No warning here
+  answer@coef3 <-  # Insert COPSD as zz4th or 5th coln
     cbind(answer@coef3,
-          "WSDM" = round(upsvec, digits = 2))
-    answer@post$WSDM <- upsvec  # No round()
-    answer@post$max.deriv.WSDM <- dmax.WSDM
-    answer@post$wsdm.arg <- wsdm.arg
+          "COPSD" = round(copvec, digits = 1))
+    answer@post$COPSD <- copvec  # No round()
+    answer@post$copsd.arg <- copsd.arg
+
 
 
   answer
@@ -376,7 +393,7 @@ show.summary.vglm <-
        digits = max(3L, getOption("digits") - 3L),  # Same as glm()
        quote = TRUE,
        prefix = "",
-       presid = length(x@pearson.resid) > 0,  # FALSE,  # TRUE,
+       presid = length(x@pearson.resid) > 0,  # F T
        HDEtest = TRUE,
        hde.NA = TRUE,
        threshold.hde = 0.001,
@@ -393,8 +410,12 @@ show.summary.vglm <-
   correl <- x@correlation
 
   cn3 <- colnames(coef3)
-  if (cn3[length(cn3)] == "WSDM")
-    coef3 <- coef3[, -length(cn3), drop = FALSE]
+  ind.WSDM  <- which(cn3 == "WSDM")
+  ind.COPSD <- which(cn3 == "COPSD")
+  ind.both <- c(ind.WSDM, ind.COPSD)  # integer(0)
+  cn3 <- colnames(coef3)
+  if (length(ind.both))
+    coef3 <- coef3[, -ind.both, drop = FALSE]
 
   digits <- if (is.null(digits))
     options()$digits - 2 else digits
@@ -509,6 +530,8 @@ show.summary.vglm <-
                   signif.stars = use.signif.stars,
                   wsdmvec = x@post$WSDM,
                   dig.wsdm = 2,
+                  copsdvec = x@post$COPSD,
+                  dig.copsd = 1,
                   na.print = "NA")
     Situation <- 2
   }  # length(coef3)
@@ -605,8 +628,8 @@ show.summary.vglm <-
       ll <- lower.tri(correl)
       correl[ll] <- format(round(correl[ll], digits))
       correl[!ll] <- ""
-      print(correl[-1,  -ncol.X.vlm, drop = FALSE], quote = FALSE,
-            digits = digits)
+      print(correl[-1,  -ncol.X.vlm, drop = FALSE],
+            quote = FALSE, digits = digits)
       cat("\n")
     }
   }
@@ -620,7 +643,8 @@ show.summary.vglm <-
         length(hado <- x@post$hdeff)) {
     if (is.Numeric(hado[, "deriv1"]) &  # Could be all NAs
         all(hado[, "deriv1"] > 0))
-      cat("No Hauck-Donner effect found in any of the estimates\n\n")
+      cat("No Hauck-Donner effect found in any ",
+          "of the estimates\n\n")
     if (is.Numeric(hado[, "deriv1"]) &  # Could be all NAs
         any(hado[, "deriv1"] < 0)) {
       cat("Warning: Hauck-Donner effect detected",
@@ -638,6 +662,7 @@ show.summary.vglm <-
       p.1 <- ncol(x@constraints[["(Intercept)"]])
       maxwsdm <- max(x@post$WSDM[-seq(p.1)])
 
+  if (FALSE) {
       seems.okay <- attr(x@post$WSDM, "seems.okay")
       if (is.null(seems.okay))  # In case
         seems.okay <- NA
@@ -651,9 +676,9 @@ show.summary.vglm <-
       if (abs(maxwsdm + 1 - x@post$max.deriv.WSDM)
           < 0.05) "+" else "",  # Right-censored?
           "\n\n", sep = "")
+  }
     }
   }  # Situation == 2 && length(hado)
-
 
 
 
@@ -910,6 +935,7 @@ yformat <- function(x, digits = options()$digits) {
 
 
 
+
 printCoefmatt <- function(x,
   digits = max(3L, getOption("digits") - 2L),
   signif.stars = getOption("show.signif.stars"), 
@@ -924,6 +950,7 @@ printCoefmatt <- function(x,
   eps.Pvalue = .Machine$double.eps, 
   na.print = "NA", quote = FALSE, right = TRUE,
   wsdmvec = NULL, dig.wsdm = 2,
+  copsdvec = NULL, dig.copsd = 1,
   ...) {
   if (is.null(d <- dim(x)) || length(d) != 2L) 
       stop("'x' must be coefficient matrix/data frame")
@@ -998,10 +1025,10 @@ printCoefmatt <- function(x,
       pv <- as.vector(xm[, nc])
       Cf[okP, nc] <- format.pval(pv[okP],
         digits = dig.tst, eps = eps.Pvalue)
-signif.stars <- signif.stars && any(pv[okP] < 0.1)
+      signif.stars <- signif.stars && any(pv[okP] < 0.1)
       if (signif.stars) {
-    Signif <- symnum(pv, corr = FALSE, na = FALSE, 
-    cutpoints = c(0, 0.001, 0.01, 0.05, 0.1, 1), 
+        Signif <- symnum(pv, corr = FALSE, na = FALSE, 
+          cutpoints = c(0, 0.001, 0.01, 0.05, 0.1, 1), 
           symbols = c("***", "**", "*", ".", " "))
         Cf <- cbind(Cf, format(Signif))
       }
@@ -1018,6 +1045,7 @@ signif.stars <- signif.stars && any(pv[okP] < 0.1)
 
 
 
+
    mydigits <- 2   # pmin(2, digits - 2)
    use.wsdm[use.wsdm < 0.5 / 10^mydigits] <- 0
 
@@ -1030,6 +1058,40 @@ signif.stars <- signif.stars && any(pv[okP] < 0.1)
      cbind(Cf, "WSDM" = yformat(use.wsdm, dig.wsdm))
    }
   }  # do.wsdm
+
+
+
+
+
+  do.copsd <- length(copsdvec) && is.Numeric(copsdvec)
+  if (do.copsd) {
+   if (signif.stars &&  # Last one is ""
+       colnames(Cf)[length(colnames(Cf))] != "")
+     stop("confused about colnames(Cf)")
+   use.copsd <- copsdvec
+
+
+
+
+   mydigits <- 2   # pmin(2, digits - 2)
+   use.copsd[use.copsd < 0.5 / 10^mydigits] <- 0
+
+   Cf <- if (signif.stars) {  # Retain stars @ RHS
+     ncc <- NCOL(Cf)   # ncol(Cf)
+     cbind(Cf[, seq(ncc - 1), drop = FALSE],
+           "COPSD" = yformat(use.copsd, dig.copsd),
+           Cf[, ncc, drop = FALSE])
+   } else {  # Last coln is COPSD
+     cbind(Cf, "COPSD" = yformat(use.copsd, dig.copsd))
+   }
+  }  # do.copsd
+
+
+
+
+
+
+
 
 
   print.default(Cf, quote = quote, right = right,
@@ -1057,33 +1119,38 @@ signif.stars <- signif.stars && any(pv[okP] < 0.1)
 
 
 
-
-wsdm <-
+ wsdm <-
   function(object,
-       hdiff = 0.005,  # Recycled to length >= 2
-       retry = TRUE,   # FALSE,
-       mux.hdiff = 1,
-       maxderiv = 5,   # 0:maxderiv
+       hstep = 0.1,    # Recycled to length >= 2
+       retry = FALSE,   # TRUE,   # FALSE,
+       mux.hstep = 1,
+       maxderiv = 8,   # 0:maxderiv  # 5  # 8
+       stencil9 = TRUE,   # 20260709
        theta0 = 0,  # Recycled 20210406
        use.hdeff = FALSE,
        doffset = NULL,  # denominator offset
        subset = NULL,  # numeric, logical, chars
        derivs.out = FALSE,
-       fixed.hdiff = TRUE,
+       fixed.hstep = TRUE,
        eps.wsdm = 0.15,
-       Mux.div = 3,
+       Mux.div = 2,
        warn.retry = TRUE,
        with1 = TRUE, ...) {
+if (FALSE) {
   seems.okay <- NA  # Unsure
-  hdiff <- hdiff * mux.hdiff  # Adjustment
+}
+  hstep <- hstep * mux.hstep  # Adjustment
   if (!is.Numeric(eps.wsdm, positive = TRUE,
                   length.arg = 1))
     stop("bad 'eps.wsdm'")
   if (!is.Numeric(Mux.div - 1, positive = TRUE,
                   length.arg = 1))
     stop("bad 'Mux.div'")
+  if (!is.Numeric(maxderiv, length.arg = 1) ||
+      maxderiv != 8)
+    stop("bad 'maxderiv'")
 
-  T <- TRUE; F <- FALSE
+  T <- TRUE; F <- FALSE; subset.arg <- subset
   infos.fun <- object@family@infos
   infos.list <- infos.fun()
   lambdas <- if (length(doffset)) doffset else {
@@ -1098,36 +1165,38 @@ wsdm <-
 
 
 
+
   fdderiv <-
     function(which.d = 1,  # which.deriv
              mat.Wald.deriv,
              mat.Wald.tmp,
              hdeff.output = NULL,
-             use.hdiff = 0.005) {
+             use.hstep = 0.005) {
   if (which.d == 0) return(mat.Wald.deriv)  # Done
   if (which.d >= 9) stop("excessive which.d")
+
   if (which.d == 1)
     mat.Wald.deriv[, "1"] <- (
         mat.Wald.tmp[, "1"]
-      - mat.Wald.tmp[, "0"]) / use.hdiff
+      - mat.Wald.tmp[, "0"]) / use.hstep
   if (which.d == 2)
     mat.Wald.deriv[, "2"] <- (
       - mat.Wald.tmp[, "0"] * 2
       + mat.Wald.tmp[, "1"]
-      + mat.Wald.tmp[, "2"]) / use.hdiff^2
+      + mat.Wald.tmp[, "2"]) / use.hstep^2
   if (which.d == 3)
       mat.Wald.deriv[, "3"] <- (
         mat.Wald.tmp[, "0"] * 3
       - mat.Wald.tmp[, "1"] * 3
       - mat.Wald.tmp[, "2"]
-      + mat.Wald.tmp[, "3"]) / use.hdiff^3
+      + mat.Wald.tmp[, "3"]) / use.hstep^3
   if (which.d == 4)
       mat.Wald.deriv[, "4"] <- (
         mat.Wald.tmp[, "0"] * 6
       - mat.Wald.tmp[, "1"] * 4
       - mat.Wald.tmp[, "2"] * 4
       + mat.Wald.tmp[, "3"]
-      + mat.Wald.tmp[, "4"]) / use.hdiff^4
+      + mat.Wald.tmp[, "4"]) / use.hstep^4
   if (which.d == 5)  # 20241120
       mat.Wald.deriv[, "5"] <- (
       - mat.Wald.tmp[, "0"] * 10
@@ -1135,7 +1204,7 @@ wsdm <-
       + mat.Wald.tmp[, "2"] * 5
       - mat.Wald.tmp[, "3"] * 5
       - mat.Wald.tmp[, "4"]
-      + mat.Wald.tmp[, "5"]) / use.hdiff^5
+      + mat.Wald.tmp[, "5"]) / use.hstep^5
   if (which.d == 6)  # 20241120
       mat.Wald.deriv[, "6"] <- (
       - mat.Wald.tmp[, "0"] * 20
@@ -1144,7 +1213,7 @@ wsdm <-
       - mat.Wald.tmp[, "3"] * 6
       - mat.Wald.tmp[, "4"] * 6
       + mat.Wald.tmp[, "5"]
-      + mat.Wald.tmp[, "6"]) / use.hdiff^6
+      + mat.Wald.tmp[, "6"]) / use.hstep^6
   if (which.d == 7)  # 20241120
       mat.Wald.deriv[, "7"] <- (
         mat.Wald.tmp[, "0"] * 35
@@ -1154,7 +1223,7 @@ wsdm <-
       + mat.Wald.tmp[, "4"] * 7
       - mat.Wald.tmp[, "5"] * 7
       - mat.Wald.tmp[, "6"]
-      + mat.Wald.tmp[, "7"]) / use.hdiff^7
+      + mat.Wald.tmp[, "7"]) / use.hstep^7
   if (which.d == 8)  # 20241120
       mat.Wald.deriv[, "8"] <- (
         mat.Wald.tmp[, "0"] * 70
@@ -1165,9 +1234,13 @@ wsdm <-
       - mat.Wald.tmp[, "5"] * 8
       - mat.Wald.tmp[, "6"] * 8
       + mat.Wald.tmp[, "7"]
-      + mat.Wald.tmp[, "8"]) / use.hdiff^8
+      + mat.Wald.tmp[, "8"]) / use.hstep^8
     return(mat.Wald.deriv)
   }  # fdderiv
+
+
+
+
   doone <-  # One value of dirr := \pm1, \pm2, ...
     function(dirrval,  # e.g., 2 for -1; direction
              mat.coef.tmp,
@@ -1180,7 +1253,7 @@ wsdm <-
 
     object@predictors <- etamat0 + matrix(
        byrow = TRUE, nrow = n.LM, ncol = M,
- bix.jk * vec.step[dirrval] * hdiff.use[kay])  # @@
+       bix.jk * vec.step[dirrval] * hstep.use[kay])  # @@
   
     object@fitted.values <- as.matrix(
     object@family@linkinv(object@predictors,
@@ -1212,7 +1285,7 @@ wsdm <-
     ch.d <- as.character(dirrval)  # Safer
     mat.Stdr.tmp[kay, ch.d] <- SE1.fb
     mat.coef.tmp[kay, ch.d] <- cobj[kay] +
-      vec.step[dirrval] * hdiff.use[kay]  # @@
+      vec.step[dirrval] * hstep.use[kay]  # @@
   }  # for (kay in kvec.use)  # ,,,,,,,,,,,,,,,,
 
   list(mat.coef.tmp = mat.coef.tmp,
@@ -1220,13 +1293,16 @@ wsdm <-
 }  # doone
 
 
+
+
+
   lambdas <- rep_len(lambdas, 1 + (maxderiv - 1))
   names(lambdas) <- as.character(seq(lambdas) - 1)
 
-  if (!is.Numeric(hdiff, positive = TRUE,
+  if (!is.Numeric(hstep, positive = TRUE,
                   length.arg = 1))
-    stop("bad input for argument 'hdiff'")
-  if (hdiff > 0.5) warning("'hdiff' too large?")
+    stop("bad input for argument 'hstep'")
+  if (hstep >= 1) warning("'hstep' too large?")
 
   if (!isFALSE(with1) && !isTRUE(with1))
     stop("'with1' must be TRUE or FALSE")
@@ -1235,10 +1311,14 @@ wsdm <-
   if (use.hdeff)
     warning("'use.hdeff' is not yet implemented")
 
-  if (is.null(subset)) subset <- TRUE
+  if (is.null(subset)) {
+    subset <- TRUE
+  } else {
+    with1 <- FALSE  # 'subset' overrides 'with1'
+  }
 
-  if (use.hdeff && isFALSE(infos.list$hadof))
-    stop("Cannot apply the HDE")
+
+
 
   M <- npred(object)  # Constraints span across ys
   X.vlm <- if (M == 1 && length(object@x))
@@ -1252,11 +1332,11 @@ wsdm <-
   cobj <- object@coefficients  # coef(object)
   nmcobj <- names(cobj)
   p.VLM <- length(cobj)
-  hdiff.use <- if (fixed.hdiff)
-    rep(hdiff, length = p.VLM) else {
-    abs(cobj) * hdiff
+  hstep.use <- if (fixed.hstep)
+    rep(hstep, length = p.VLM) else {
+    abs(cobj) * hstep
   }
-  hdiff.use[abs(hdiff.use) < 1e-10] <- hdiff
+  hstep.use[abs(hstep.use) < 1e-10] <- hstep
   p.VLM <- length(cobj)
   if (length(theta0) > p.VLM)
     warning("Truncating theta0")
@@ -1267,7 +1347,7 @@ wsdm <-
   mat.coef.deriv <-
   mat.Stdr.deriv <-
   mat.Wald.deriv <-
-    matrix(NA, p.VLM, 1 + maxderiv, dimnames =
+    matrix(NA_real_, p.VLM, 1 + maxderiv, dimnames =
            list(nmcobj,
                 as.character(0:maxderiv)))
   mat.coef.deriv[, "0"] <- cobj
@@ -1275,7 +1355,7 @@ wsdm <-
   mat.Wald.deriv[, "0"] <- (cobj - theta0) / SE1
   mat.coef.tmp <- mat.coef.deriv  # Temporary
   mat.Stdr.tmp <- mat.Stdr.deriv
-  vec.step <- head(rep(1:9, each = 2) *
+  vec.step <- head(rep(1:19, each = 2) *
                    c(1, -1), maxderiv)
   names(vec.step) <- as.character(seq(vec.step))
   kvec.use <- 1:p.VLM
@@ -1288,7 +1368,9 @@ wsdm <-
   upsvec2 <- rep(NA_real_, length(cobj))
   names(upsvec2) <- nmcobj
 
-  TFmat <- NULL
+
+
+
   for (ddd in 0:(maxderiv - 1)) {  # ++++++++++++
 
   doone.ans <-
@@ -1300,18 +1382,92 @@ wsdm <-
 
     mat.Wald.tmp <- (mat.coef.tmp - theta0) / (
                      mat.Stdr.tmp)
-    mat.Wald.deriv <-
+    mat.Wald.deriv <- if (!stencil9)
         fdderiv(which.d = ddd + 1,  # Crucial
                 mat.Wald.deriv,
                 mat.Wald.tmp,
-                use.hdiff = hdiff.use)
+                use.hstep = hstep.use)
+  }  # ddd
+
+
+
+
+
+
+  fmat <- mat.Wald.tmp[, order(c("0" = 0, vec.step)),
+                       drop = FALSE]
+
+
+
+
+
+  if (stencil9) {  # Equivalent of fd9deriv():
+    tmpmat <- 1
+    dans <- matrix(NA_real_, p.VLM, 1 + maxderiv)
+    dimnames(dans) <- list(nmcobj,
+                           as.character(0:maxderiv))
+    for (ddd in 0:maxderiv) {  # ++++++++++++
+      use.d <- ddd     #dd[kay] 
+      if (use.d > 0)
+        tmpmat <- matrix(derivmat9[use.d, ],
+                         nrow(fmat), 9, byrow = TRUE)
+      dans[, as.character(ddd)] <- if (use.d > 0)
+        rowSums(fmat * tmpmat) / hstep ** use.d else
+        fmat[, "0"]
+    }  # ddd
+    mat.Wald.deriv <- dans
+  }  # stencil9
+
+
+
+
+
+
+
+
+  use.doffset <- doffset <- lambdas
+  cc4 <- NCOL(mat.Wald.deriv)
+  lammat <- matrix(use.doffset, byrow = T, p.VLM, cc4-1)
+  check1 <- apply(lammat, 2, function(x)
+                  length(unique(x)))  # Is cc4 correct?
+  if (any(check1 != 1)) stop("failed check 1")
+
+
+
+
+  evennos <- (0:(cc4 - 1))[c(TRUE, FALSE)]
+  expsgn <- -1 + 0 * mat.Wald.deriv  # All -1s
+  for (kay in seq(p.VLM)) {
+    if (mat.Wald.deriv[kay, "0"] > 0)  # RHS
+      mat.Wald.deriv[cbind(kay, evennos + 1)] <- (-1) *
+      mat.Wald.deriv[cbind(kay, evennos + 1)]
+  }
+  actsgn <- sign(mat.Wald.deriv)
+  if (any(actsgn == 0, na.rm = T)) stop("sgn() is 0(!)")
+
+  trwsdm <- apply(abs(actsgn - expsgn) != 0,
+                  1, which.max) - 2
+
+  wsdmat <- abs(mat.Wald.deriv[, -cc4, drop = F]) / (
+            abs(mat.Wald.deriv[, -cc4, drop = F]) +
+            lammat *
+            abs(mat.Wald.deriv[,   -1, drop = F]))
+
+  ansmat <- trwsdm + wsdmat  # Contains the answer
+ ansvec <- ansmat[cbind(1:p.VLM, trwsdm + 1)]
+
+
+
+
+  TFmat <- NULL
+  for (ddd in 0:(maxderiv - 1)) {  # ++++++++++++
     dddp0 <- as.character(ddd)
     dddp1 <- as.character(ddd + 1)
     TFmat <- cbind(TFmat,
                 (((-1)^((ddd + 1) * (
                 mat.Wald.deriv[, "0"] > 0))) *
                 mat.Wald.deriv[, dddp0]) < 0)
-    new.indd <- apply(TFmat, 1, all) & 
+    new.indd <- apply(TFmat, 1, all, na.rm = TRUE) & 
                 (((-1)^(ddd * (
                 mat.Wald.deriv[, "0"] > 0))) *
                 mat.Wald.deriv[, dddp1]) > 0
@@ -1323,7 +1479,7 @@ wsdm <-
     upsvec2[new.indd.use] <- ddd + tmp2 / (
       tmp2 + lambdas[dddp0] * tmp3)
 
-    if (all(!apply(TFmat, 1, all))) break;
+    if (all(!apply(TFmat, 1, all, na.rm = TRUE))) break;
     if (ddd == maxderiv - 1)
       warning("Right-censored WSDM returned. ",
               "Increase 'maxderiv'?")
@@ -1332,22 +1488,25 @@ wsdm <-
 
 
   if (retry) {
+if (FALSE) {
     seems.okay <- TRUE
+}
     alist <- vector("list", 3)
     alist[[1]] <- upsvec2[kvec.use]  # kay == 1
     for (kay in 2:3) {  # Compute WSDM thrice
-      hdiff.o <- if (kay == 2) hdiff * Mux.div else
-                 hdiff / Mux.div
+      hstep.o <- if (kay == 2) hstep * Mux.div else
+                 hstep / Mux.div
       alist[[kay]] <- ans5 <-
-        Recall(object, hdiff = hdiff.o,
-               mux.hdiff = 1,  # Adjusted already
+        Recall(object, hstep = hstep.o,
+               mux.hstep = 1,  # Adjusted already
                maxderiv = maxderiv,
                theta0 = theta0,
+               stencil9 = stencil9,
                use.hdeff = use.hdeff,
                doffset = doffset,
                subset = subset,
                derivs.out = FALSE,   # derivs.out
-               fixed.hdiff = fixed.hdiff,
+               fixed.hstep = fixed.hstep,
                retry = FALSE,  # Nonrecursive!!
                eps.wsdm = eps.wsdm,
                Mux.div = Mux.div,
@@ -1356,9 +1515,11 @@ wsdm <-
               na.rm = TRUE)) {  # Discordant
         if (warn.retry)
         warning("another solution quite diffe",
-        "rent... best to try another 'hdiff' ",
+        "rent... best to try another 'hstep' ",
         "value; returning the original solution")
+if (FALSE) {
         seems.okay <- FALSE
+}
         break
       }
     }  # kay
@@ -1368,16 +1529,24 @@ wsdm <-
   if (any(is.na(upsvec2[kvec.use])))
     warning("Some NAs are returned")
   ans8 <- upsvec2[kvec.use]  # No lost attributes
+if (FALSE) {
   attr(ans8, "seems.okay") <- seems.okay
+}
 
 
-  if (!with1) {
+  if (!with1 && is.null(subset.arg)) {
     H1mat <- constraints(object)[["(Intercept)"]]
     if (!length(H1mat) || !is.matrix(H1mat))
       stop("'object' has no intercepts!")
     ans8 <- ans8[-seq(ncol(H1mat))]
     kvec.use <- setdiff(kvec.use, 1:ncol(H1mat))
   }
+
+
+
+  if (any(abs(ans8 - ansvec) > 0.01, na.rm = T))
+    warning("Different answers from two variants")
+
 
 
   if (derivs.out)
@@ -1390,6 +1559,7 @@ wsdm <-
 
 
 
+
 summary.vglm <- summaryvglm
 
 
@@ -1397,25 +1567,30 @@ summary.vglm <- summaryvglm
 
 
 
-wsdm3.glm <-
+
+
+ wsdm3.glm <-
   function(object,
-       hdiff = 0.005,  # Recycled to length >= 2
-       retry = TRUE,   # FALSE,
-       mux.hdiff = 1,
-       maxderiv = 5,   # 0:maxderiv
+       hstep = 0.1,  # Recycled to length >= 2
+       retry = FALSE,   # FALSE,
+       mux.hstep = 1,
+       maxderiv = 8,   # 0:maxderiv
+       stencil9 = TRUE,   # 20260709
        theta0 = 0,  # Recycled 20210406
        use.hdeff = FALSE,
        doffset = NULL,  # denominator offset
        subset = NULL,  # numeric, logical, chars
        derivs.out = FALSE,
-       fixed.hdiff = TRUE,
+       fixed.hstep = TRUE,
        eps.wsdm = 0.15,
-       Mux.div = 3,
+       Mux.div = 2,
        warn.retry = TRUE,
        with1 = TRUE, ...) {
   if (!inherits(object, "glm")) stop("not a 'glm' object")
+if (FALSE) {
   seems.okay <- NA  # Unsure
-  hdiff <- hdiff * mux.hdiff  # Adjustment
+}
+  hstep <- hstep * mux.hstep  # Adjustment
   if (!is.Numeric(eps.wsdm, positive = TRUE,
                   length.arg = 1))
     stop("bad 'eps.wsdm'")
@@ -1423,7 +1598,7 @@ wsdm3.glm <-
                   length.arg = 1))
     stop("bad 'Mux.div'")
 
-  T <- TRUE; F <- FALSE
+  T <- TRUE; F <- FALSE; subset.arg <- subset
   if (is.null(doffset) &&
       object$family$family == "binomial") {  # nnnn
       doffset <- rep(1, 6)
@@ -1435,36 +1610,38 @@ wsdm3.glm <-
   lambdas <- if (length(doffset)) doffset else 1
 
 
+
+
   fdderiv <-
     function(which.d = 1,  # which.deriv
              mat.Wald.deriv,
              mat.Wald.tmp,
              hdeff.output = NULL,
-             use.hdiff = 0.005) {
+             use.hstep = 0.005) {
   if (which.d == 0) return(mat.Wald.deriv)  # Done
   if (which.d >= 9) stop("excessive which.d")
   if (which.d == 1)
     mat.Wald.deriv[, "1"] <- (
         mat.Wald.tmp[, "1"]
-      - mat.Wald.tmp[, "0"]) / use.hdiff
+      - mat.Wald.tmp[, "0"]) / use.hstep
   if (which.d == 2)
     mat.Wald.deriv[, "2"] <- (
       - mat.Wald.tmp[, "0"] * 2
       + mat.Wald.tmp[, "1"]
-      + mat.Wald.tmp[, "2"]) / use.hdiff^2
+      + mat.Wald.tmp[, "2"]) / use.hstep^2
   if (which.d == 3)
       mat.Wald.deriv[, "3"] <- (
         mat.Wald.tmp[, "0"] * 3
       - mat.Wald.tmp[, "1"] * 3
       - mat.Wald.tmp[, "2"]
-      + mat.Wald.tmp[, "3"]) / use.hdiff^3
+      + mat.Wald.tmp[, "3"]) / use.hstep^3
   if (which.d == 4)
       mat.Wald.deriv[, "4"] <- (
         mat.Wald.tmp[, "0"] * 6
       - mat.Wald.tmp[, "1"] * 4
       - mat.Wald.tmp[, "2"] * 4
       + mat.Wald.tmp[, "3"]
-      + mat.Wald.tmp[, "4"]) / use.hdiff^4
+      + mat.Wald.tmp[, "4"]) / use.hstep^4
   if (which.d == 5)  # 20241120
       mat.Wald.deriv[, "5"] <- (
       - mat.Wald.tmp[, "0"] * 10
@@ -1472,7 +1649,7 @@ wsdm3.glm <-
       + mat.Wald.tmp[, "2"] * 5
       - mat.Wald.tmp[, "3"] * 5
       - mat.Wald.tmp[, "4"]
-      + mat.Wald.tmp[, "5"]) / use.hdiff^5
+      + mat.Wald.tmp[, "5"]) / use.hstep^5
   if (which.d == 6)  # 20241120
       mat.Wald.deriv[, "6"] <- (
       - mat.Wald.tmp[, "0"] * 20
@@ -1481,7 +1658,7 @@ wsdm3.glm <-
       - mat.Wald.tmp[, "3"] * 6
       - mat.Wald.tmp[, "4"] * 6
       + mat.Wald.tmp[, "5"]
-      + mat.Wald.tmp[, "6"]) / use.hdiff^6
+      + mat.Wald.tmp[, "6"]) / use.hstep^6
   if (which.d == 7)  # 20241120
       mat.Wald.deriv[, "7"] <- (
         mat.Wald.tmp[, "0"] * 35
@@ -1491,7 +1668,7 @@ wsdm3.glm <-
       + mat.Wald.tmp[, "4"] * 7
       - mat.Wald.tmp[, "5"] * 7
       - mat.Wald.tmp[, "6"]
-      + mat.Wald.tmp[, "7"]) / use.hdiff^7
+      + mat.Wald.tmp[, "7"]) / use.hstep^7
   if (which.d == 8)  # 20241120
       mat.Wald.deriv[, "8"] <- (
         mat.Wald.tmp[, "0"] * 70
@@ -1502,9 +1679,13 @@ wsdm3.glm <-
       - mat.Wald.tmp[, "5"] * 8
       - mat.Wald.tmp[, "6"] * 8
       + mat.Wald.tmp[, "7"]
-      + mat.Wald.tmp[, "8"]) / use.hdiff^8
+      + mat.Wald.tmp[, "8"]) / use.hstep^8
     return(mat.Wald.deriv)
   }  # fdderiv
+
+
+
+
   doone <-  # One value of dirr := \pm1, \pm2, ...
     function(dirrval,  # e.g., 2 for -1; direction
              mat.coef.tmp,
@@ -1517,7 +1698,7 @@ wsdm3.glm <-
 
     object$linear.predictors <- etamat0 + matrix(
        byrow = TRUE, nrow = n.LM, ncol = M,
- bix.jk * vec.step[dirrval] * hdiff.use[kay])  # @@
+ bix.jk * vec.step[dirrval] * hstep.use[kay])  # @@
 
 
 
@@ -1564,7 +1745,7 @@ wsdm3.glm <-
     ch.d <- as.character(dirrval)  # Safer
     mat.Stdr.tmp[kay, ch.d] <- SE1.fb
     mat.coef.tmp[kay, ch.d] <- cobj[kay] +
-      vec.step[dirrval] * hdiff.use[kay]  # @@
+      vec.step[dirrval] * hstep.use[kay]  # @@
   }  # for (kay in kvec.use)  # ,,,,,,,,,,,,,,,,
 
   list(mat.coef.tmp = mat.coef.tmp,
@@ -1572,13 +1753,16 @@ wsdm3.glm <-
 }  # doone
 
 
+
+
+
   lambdas <- rep_len(lambdas, 1 + (maxderiv - 1))
   names(lambdas) <- as.character(seq(lambdas) - 1)
 
-  if (!is.Numeric(hdiff, positive = TRUE,
+  if (!is.Numeric(hstep, positive = TRUE,
                   length.arg = 1))
-    stop("bad input for argument 'hdiff'")
-  if (hdiff > 0.5) warning("'hdiff' too large?")
+    stop("bad input for argument 'hstep'")
+  if (hstep >= 1) warning("'hstep' too large?")
 
   if (!isFALSE(with1) && !isTRUE(with1))
     stop("'with1' must be TRUE or FALSE")
@@ -1587,7 +1771,12 @@ wsdm3.glm <-
   if (use.hdeff)
     warning("'use.hdeff' is not yet implemented")
 
-  if (is.null(subset)) subset <- TRUE
+  if (is.null(subset)) {
+    subset <- TRUE
+  } else {
+    with1 <- FALSE  # 'subset' overrides 'with1'
+  }
+
 
 
   M <- 1
@@ -1600,11 +1789,11 @@ wsdm3.glm <-
   cobj <- object$coefficients  # coef(object)
   nmcobj <- names(cobj)
   p.VLM <- length(cobj)
-  hdiff.use <- if (fixed.hdiff)
-    rep(hdiff, length = p.VLM) else {
-    abs(cobj) * hdiff
+  hstep.use <- if (fixed.hstep)
+    rep(hstep, length = p.VLM) else {
+    abs(cobj) * hstep
   }
-  hdiff.use[abs(hdiff.use) < 1e-10] <- hdiff
+  hstep.use[abs(hstep.use) < 1e-10] <- hstep
   p.VLM <- length(cobj)
   if (length(theta0) > p.VLM)
     warning("Truncating theta0")
@@ -1623,7 +1812,7 @@ wsdm3.glm <-
   mat.Wald.deriv[, "0"] <- (cobj - theta0) / SE1
   mat.coef.tmp <- mat.coef.deriv  # Temporary
   mat.Stdr.tmp <- mat.Stdr.deriv
-  vec.step <- head(rep(1:9, each = 2) *
+  vec.step <- head(rep(1:19, each = 2) *
                    c(1, -1), maxderiv)
   names(vec.step) <- as.character(seq(vec.step))
   kvec.use <- 1:p.VLM
@@ -1636,7 +1825,8 @@ wsdm3.glm <-
   upsvec2 <- rep(NA_real_, length(cobj))
   names(upsvec2) <- nmcobj
 
-  TFmat <- NULL
+
+
   for (ddd in 0:(maxderiv - 1)) {  # ++++++++++++
 
   doone.ans <-
@@ -1648,18 +1838,115 @@ wsdm3.glm <-
 
     mat.Wald.tmp <- (mat.coef.tmp - theta0) / (
                      mat.Stdr.tmp)
-    mat.Wald.deriv <-
+    mat.Wald.deriv <- if (!stencil9)
         fdderiv(which.d = ddd + 1,  # Crucial
                 mat.Wald.deriv,
                 mat.Wald.tmp,
-                use.hdiff = hdiff.use)
+                use.hstep = hstep.use)
+  }  # ddd
+
+
+
+
+
+  fmat <- mat.Wald.tmp[, order(c("0" = 0, vec.step)),
+                       drop = FALSE]
+
+
+
+
+
+
+
+  if (stencil9)  {  # Equivalent of fd9deriv():
+  tmpmat <- 1
+  dans <- matrix(NA_real_, p.VLM, 1 + maxderiv)
+  dimnames(dans) <- list(nmcobj,
+                         as.character(0:maxderiv))
+  for (ddd in 0:maxderiv) {  # ++++++++++++
+    use.d <- ddd     #dd[kay] 
+    if (use.d > 0)
+      tmpmat <- matrix(derivmat9[use.d, ],
+                       nrow(fmat), 9, byrow = TRUE)
+    dans[, as.character(ddd)] <- if (use.d > 0)
+      rowSums(fmat * tmpmat) / hstep ** use.d else
+      fmat[, "0"]
+  }  # ddd
+
+  mat.Wald.deriv <- dans
+}
+
+
+
+
+
+
+
+  doffset = cbind(
+    "logitlink" =
+        c(2.399, 1.667, 2.178, 1.680, 2.2405, 1.7229,
+          guess = 2.2781, guess = 1.8),
+    "probitlink" =
+        c(1.5750, 0.7290, 0.9526, 0.5208, 0.7497, 0.4321,
+          guess = 0.6, guess = 0.3))
+  if (!is.character(famfun <- object$family$family))
+    stop("could not detect what family 'object' has")
+  linkfun <- switch(famfun,
+                    "poisson" =,
+                    "binomial" = object$family$link,
+                    stop("unrecognized family"))
+  use.doffset <- switch(linkfun,
+                  "log"    = 2,  # Recyles
+                  "logit"  = doffset[, "logitlink"],
+                  "probit" = doffset[, "probitlink"],
+                  stop("unrecognized link"))
+  cc4 <- NCOL(mat.Wald.deriv)
+  lammat <- matrix(use.doffset, byrow = T, p.VLM, cc4-1)
+  check1 <- apply(lammat, 2, function(x)
+                  length(unique(x)))
+  if (any(check1 != 1)) stop("failed check 1")
+
+
+
+
+  evennos <- (0:(cc4 - 1))[c(TRUE, FALSE)]
+
+  expsgn <- -1 + 0 * mat.Wald.deriv  # All -1s
+  for (kay in seq(p.VLM)) {
+    if (mat.Wald.deriv[kay, "0"] > 0)
+      mat.Wald.deriv[cbind(kay, evennos + 1)] <- (-1) *
+      mat.Wald.deriv[cbind(kay, evennos + 1)]
+  }
+  actsgn <- sign(mat.Wald.deriv)
+  if (any(actsgn == 0, na.rm = T)) stop("sgn() is 0(!)")
+
+  trwsdm <- apply(abs(actsgn - expsgn) != 0,
+                  1, which.max) - 2
+
+  wsdmat <- abs(mat.Wald.deriv[, -cc4, drop = F]) / (
+            abs(mat.Wald.deriv[, -cc4, drop = F]) +
+            lammat *
+            abs(mat.Wald.deriv[,   -1, drop = F]))
+
+  ansmat <- trwsdm + wsdmat  # Contains the answer
+ ansvec <- ansmat[cbind(1:p.VLM, trwsdm + 1)]
+
+
+
+
+
+
+
+
+  TFmat <- NULL
+  for (ddd in 0:(maxderiv - 1)) {  # ++++++++++++
     dddp0 <- as.character(ddd)
     dddp1 <- as.character(ddd + 1)
     TFmat <- cbind(TFmat,
                 (((-1)^((ddd + 1) * (
                 mat.Wald.deriv[, "0"] > 0))) *
                 mat.Wald.deriv[, dddp0]) < 0)
-    new.indd <- apply(TFmat, 1, all) & 
+    new.indd <- apply(TFmat, 1, all, na.rm = TRUE) & 
                 (((-1)^(ddd * (
                 mat.Wald.deriv[, "0"] > 0))) *
                 mat.Wald.deriv[, dddp1]) > 0
@@ -1671,7 +1958,7 @@ wsdm3.glm <-
     upsvec2[new.indd.use] <- ddd + tmp2 / (
       tmp2 + lambdas[dddp0] * tmp3)
 
-    if (all(!apply(TFmat, 1, all))) break;
+    if (all(!apply(TFmat, 1, all, na.rm = TRUE))) break;
     if (ddd == maxderiv - 1)
       warning("Right-censored WSDM returned. ",
               "Increase 'maxderiv'?")
@@ -1680,22 +1967,24 @@ wsdm3.glm <-
 
 
   if (retry) {
+if (FALSE) {
     seems.okay <- TRUE
+}
     alist <- vector("list", 3)
     alist[[1]] <- upsvec2[kvec.use]  # kay == 1
     for (kay in 2:3) {  # Compute WSDM thrice
-      hdiff.o <- if (kay == 2) hdiff * Mux.div else
-                 hdiff / Mux.div
+      hstep.o <- if (kay == 2) hstep * Mux.div else
+                 hstep / Mux.div
       alist[[kay]] <- ans5 <-
-        Recall(object, hdiff = hdiff.o,
-               mux.hdiff = 1,  # Adjusted already
+        Recall(object, hstep = hstep.o,
+               mux.hstep = 1,  # Adjusted already
                maxderiv = maxderiv,
                theta0 = theta0,
                use.hdeff = use.hdeff,
                doffset = doffset,
                subset = subset,
                derivs.out = FALSE,   # derivs.out
-               fixed.hdiff = fixed.hdiff,
+               fixed.hstep = fixed.hstep,
                retry = FALSE,  # Nonrecursive!!
                eps.wsdm = eps.wsdm,
                Mux.div = Mux.div,
@@ -1704,9 +1993,11 @@ wsdm3.glm <-
               na.rm = TRUE)) {  # Discordant
         if (warn.retry)
         warning("another solution quite diffe",
-        "rent... best to try another 'hdiff' ",
+        "rent... best to try another 'hstep' ",
         "value; returning the original solution")
+if (FALSE) {
         seems.okay <- FALSE
+}
         break
       }
     }  # kay
@@ -1716,10 +2007,12 @@ wsdm3.glm <-
   if (any(is.na(upsvec2[kvec.use])))
     warning("Some NAs are returned")
   ans8 <- upsvec2[kvec.use]  # No lost attributes
+if (FALSE) {
   attr(ans8, "seems.okay") <- seems.okay
+}
 
 
-  if (!with1) {
+  if (FALSE && !with1) {
     H1mat <- constraints(object)[["(Intercept)"]]
     if (!length(H1mat) || !is.matrix(H1mat))
       stop("'object' has no intercepts!")
@@ -1728,11 +2021,17 @@ wsdm3.glm <-
   }
 
 
+  if (any(abs(ans8 - ansvec) > 0.01, na.rm = T))
+    warning("Different answers from two variants")
+
+
+
   if (derivs.out)
     list(WSDM   = ans8,
          derivs = mat.Wald.deriv[kvec.use, ]) else
     ans8
 }  # wsdm3.glm
+
 
 
 
@@ -1754,7 +2053,24 @@ wsdm3.default <-
 
 
 
+d01.09 <- c(   3, -32,  168, -672,     0,  672, -168,  32,  -3) /  840  # / h
+d02.09 <- c(  -9, 128,-1008, 8064,-14350, 8064,-1008, 128,  -9) / 5040  # / h^2
+d03.09 <- c(  -7,  72, -338,  488,     0, -488,  338, -72,   7) /  240  # / h^3
+d04.09 <- c(   7, -96,  676,-1952,  2730,-1952,  676, -96,   7) /  240  # / h^4
+d05.09 <- c(   1,  -9,   26,  -29,     0,   29,  -26,   9,   -1) /   6  # / h ** 5
+d06.09 <- c(  -1,  12,  -52,  116,  -150,  116,  -52,  12,   -1) /   4  # / h ** 6
+d07.09 <- c(  -1,   6,  -14,   14,     0,  -14,   14,  -6,    1) /   2  # / h ** 7
+d08.09 <- c(   1,  -8,   28,  -56,    70,  -56,   28,  -8,    1) /   1  # / h ** 8
+derivmat9 <- rbind(d01.09, d02.09, d03.09, d04.09,
+                   d05.09, d06.09, d07.09, d08.09)
+colnames(derivmat9) <- paste0(((-4):4), "h")
 
+
+
+
+
+if (FALSE) {
+}
 
 
 

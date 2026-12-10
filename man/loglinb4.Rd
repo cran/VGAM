@@ -176,13 +176,13 @@ piecemeal.
 
 
 }
-\examples{
+\examples{\dontrun{
 lfit4 <- vglm(cbind(cyadea, beitaw, kniexc, vitluc) ~ altitude,
               loglinb4, hunua, trace = TRUE)
 coef(lfit4, matrix = TRUE)
 head(fitted(lfit4))
 head(predict(lfit4))
 summary(lfit4, HDEtest = FALSE)
-}
+}}
 \keyword{models}
 \keyword{regression}

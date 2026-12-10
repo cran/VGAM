@@ -1,3 +1,57 @@
+	CHANGES IN VGAM VERSION 1.1-15 (2026-12)
+
+NEW FEATURES
+
+    o   Randomized quantile residuals implemented for
+        binomialff().
+    o   New family functions: multinomial1(), weibull(),
+        ofzeta(), zfgenpoisson0(), zagenpoisson0(),
+        zfpoisson() and zfpoissonff(), zfgeometric(),
+        And is.0flated(), is.0flat(), is.0inflated(),
+        is.0inf(), is.0deflated(), is.0def() have been written.
+    o   zapoisson(parallel = FALSE, H11011 = FALSE) and
+        zapoissonff(parallel = FALSE, H10111 = FALSE) added.
+        Note their nonstandard positions as the first
+        two arguments.
+    o   New link functions: lognegloglink(), zeta1link().
+    o   Arguments 'eq.1', 'eq.2', 'pvector', 'rescale.p' added
+        to genpoisson1(), genpoisson2() and negbinomial().
+    o   dgenpois0(0, 0, 0) returns 1, which can be justified by
+        a limiting distribution argument.
+    o   New functions: [dr]NB1(), lr.test(), [dpqr]weib(),
+        and soon,  [dpqr]gfweib().
+    o   Deprecated: zageometricff().
+    o   Some changes made to copsvglm(), cops3.glm() and
+        wsdmvglm(), wsdm3.glm().
+        Argument 'hdiff' changed to 'hstep' throughout.
+    o   zeta() can return the first two derivatives of
+        the Hurwitz zeta function for integer 'shift'.
+        And zeta(x, inverse = TRUE) is available.
+    o   Some DRR-VGLM code changed in rrvglm.control().
+    o   summaryvglm(copsd.arg = FALSE) added.
+    o   poissonff(eoim = FALSE) added.
+    o   extbetabinomial() stop()s if size <= 1 and has 'imu'.
+    o   New data set: glubb.
+    o   Tested okay on R 4.6.2.
+
+
+BUG FIXES and CHANGES
+
+    o   vglm() with constraints no longer stop()s if
+        'constraints' contains too many components.
+        Only a warning is given.
+    o   cops3.glm() issues a warning if the solution is
+        too near the optimize() endpoints.
+    o   cloglink() and friends documented a bit better.
+    o   zigeometric()@validparams was buggy, as well as
+        gaitdnbinom()@weight.
+        Thanks to Wenqi Zhao for picking these up.
+    o   ./Changelog was out of date, hence is no longer distributed.
+    o   Modified data sets: lirat has the 'fgrp' variable.
+
+
+
+
 	CHANGES IN VGAM VERSION 1.1-14 (2025-12)
 
 NEW FEATURES
@@ -30,7 +84,7 @@ NEW FEATURES
 
 BUG FIXES and CHANGES
 
-    o   No longer exported: cloglog, cauchit, extlogit,
+    o   No longer exported: cloglog, cauchit, extlogit, explink,
         fisherz, logc, loge, logneg, logit, logoff, negreciprocal,
         probit, reciprocal, rhobit, golf, polf, nbolf, nbolf2, Cut.
     o   Renamed data sets: flourbeetle changed to fbeetle.

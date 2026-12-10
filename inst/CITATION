@@ -1,13 +1,15 @@
 citHeader("To cite VGAM in publications please use:")
 
 ## R >= 2.8.0 passes package metadata to citation().
-if(!exists("meta") || is.null(meta)) meta <- packageDescription("VGAM")
+if(!exists("meta") || is.null(meta))
+    meta <- packageDescription("VGAM")
 year <- sub("-.*", "", meta$Date)
 note <- sprintf("R package version %s", meta$Version)
 
 
 bibentry(bibtype = "Book",
-  title        = "Vector Generalized Linear and Additive Models: With an Implementation in R",
+         title   = c("Vector Generalized Linear and Additive Models: ",
+         "With an Implementation in R"),
   author       = person(c("T.", "W."), "Yee"),
   year         = "2015",
   publisher    = "Springer",
@@ -97,7 +99,8 @@ bibentry(bibtype = "Manual",
 
 
 bibentry(bibtype = "Article",
-  title        = "Two-parameter reduced-rank vector generalized linear models",
+  title        = c("Two-parameter reduced-rank ",
+                   "vector generalized linear models"),
   author       = person(c("T.", "W."), "Yee"),
   journal      = "Computational Statistics and Data Analysis",
   year         = "2013",
@@ -128,7 +131,8 @@ bibentry(bibtype = "Article",
 
   textVersion  =
   paste("Thomas W. Yee, Jakub Stoklosa, Richard M. Huggins (2015).",
-        "The VGAM Package for Capture-Recapture Data Using the Conditional Likelihood.",
+        "The VGAM Package for Capture-Recapture Data ",
+        "Using the Conditional Likelihood.",
         "Journal of Statistical Software, 65(5), 1--33.",
         "DOI: 10.18637/jss.v065.i05.",
         "URL https://www.jstatsoft.org/article/view/v065i05/."),
@@ -156,7 +160,8 @@ bibentry(bibtype = "Article",
 
 bibentry(bibtype = "Article",
   title        = c("On the {H}auck-{D}onner effect in {W}ald tests: ",
-                   "{D}etection, tipping points and parameter space characterization"),
+                   "{D}etection, tipping points and parameter space ",
+                   "characterization"),
   author       = person(c("T.", "W."), "Yee"),
   journal      = "Journal of the American Statistical Association",
   year         = "2022",
@@ -167,7 +172,8 @@ bibentry(bibtype = "Article",
   textVersion  =
   paste("Thomas W. Yee (2022).",
         "On the Hauck-Donner effect in Wald tests: ",
-        "Detection, tipping points and parameter space characterization.",
+        "Detection, tipping points and",
+        "parameter space characterization.",
         "Journal of the American Statistical Association,",
         "117(540), 1763--1774."),
   header = "and/or"
@@ -176,7 +182,8 @@ bibentry(bibtype = "Article",
 
 
 bibentry(bibtype = "Article",
-  title        = "Generally altered, inflated, truncated and deflated regression",
+  title        = c("Generally altered, inflated, ",
+                   "truncated and deflated regression"),
   author       = c(person(c("T.", "W."), "Yee"),
                    person(c("C."), "Ma")),
   journal      = "Statistical Science",
@@ -187,7 +194,8 @@ bibentry(bibtype = "Article",
 
   textVersion  =
   paste("Thomas W. Yee and Chenchen Ma (2024).",
-        "Generally altered, inflated, truncated and deflated regression.",
+        "Generally altered, inflated, truncated",
+        "and deflated regression.",
         "Statistical Science, 39(4), 568--588."),
   header = "and/or"
 )
@@ -206,17 +214,84 @@ bibentry(bibtype = "Article",
                    person(c("C."), "Ma")),
   journal      = "Annals of Applied Statistics",
   year         = "2025",
-  volume       = "(in press)",
-  number       = "",
-  pages        = "1--25",
+  volume       = "19",
+  number       = "4",
+  pages        = "3045--3070",
   textVersion  =
   paste("Thomas W. Yee and Luca Frigau and Chenchen Ma (2025).",
         "Heaping and seeping, GAITD regression and",
-        "doubly constrained reduced-rank vector generalized linear models.", 
-        "Annals of Applied Statistics, (in press)."),
+        "doubly constrained reduced-rank vector ",
+        "generalized linear models.", 
+        "Annals of Applied Statistics, 19(4), 3045--3070."),
   header = "and/or"
 )
 
 
+
+
+
+
+bibentry(bibtype = "Article",
+         title   = c("Variance factorized loglinear models ",
+                     "for overdispersed and underdispersed counts"),
+  author       = person(c("T.", "W."), "Yee"),
+  journal      = "Statistical Modelling",
+  year         = "2026",
+  volume       = "26",
+  number       = "1",
+  pages        = "1--17 (in press)",
+
+  textVersion  =
+  paste("Thomas W. Yee (2026).",
+        "Variance factorized loglinear models ",
+        "for overdispersed and underdispersed counts.",
+        "Statistical Modelling,",
+        "26(1), 1--17 (in press)."),
+  header = "and/or"
+)
+
+
+
+
+bibentry(bibtype = "Article",
+         title   = c("Reduced-rank vector generalized linear models"),
+  author       = c(person(c("T.", "W."), "Yee"),
+                   person(c("T.", "J."), "Hastie")),
+  journal      = "Statistical Modelling",
+  year         = "2003",
+  volume       = "3",
+  number       = "1",
+  pages        = "15--41",
+
+  textVersion  =
+  paste("Thomas W. Yee  and T. J. Hastie (2003).",
+        "Reduced-rank vector generalized linear models.",
+        "Statistical Modelling,",
+        "3(1): 15--41."),
+  header = "and/or"
+)
+
+
+
+
+
+bibentry(bibtype = "Article",
+         title   = c("The WSDM and COPS distance: ",
+  "Two diagnostics for logistic regression and beyond"),
+  author       = c(person(c("T.", "W."), "Yee")),
+  journal      = "Minor revision",
+  year         = "2026",
+  volume       = "1",
+  number       = "1",
+  pages        = "1--30",
+
+  textVersion  =
+  paste("Thomas W. Yee (2026).",
+        "The WSDM and COPS distance: Two diagnostics",
+        "for logistic regression and beyond",
+        "Minor revision,",
+        "1--30."),
+  header = "and/or"
+)
 
 

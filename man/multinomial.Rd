@@ -1,5 +1,6 @@
 \name{multinomial}
 \alias{multinomial}
+\alias{multinomial1}
 %- Also NEED an '\alias' for EACH other topic documented here.
 \title{ Multinomial Logit Model }
 \description{
@@ -20,6 +21,7 @@ multinomial(zero = NULL, parallel = FALSE, nointercept = NULL,
      sumcon = FALSE, Thresh = NULL, Trev = FALSE,
      Tref = if (Trev) "M" else 1, Intercept = NULL,
      whitespace = FALSE)
+multinomial1(\dots)
 }
 %- maybe also 'usage' for other objects documented here.
 %   refLevel = "(Last)", d.mlm = NULL, imethod = 1,
@@ -132,6 +134,15 @@ multinomial(zero = NULL, parallel = FALSE, nointercept = NULL,
 
 
 
+%20261111:
+
+  For convenience,
+  \code{multinomial1()} for choosing the first level
+  to be baseline is available; this is the choice for quite a
+  few other software implementations.
+
+
+
   }
   \item{imethod}{
     Choosing 2 will use the mean sample proportions
@@ -181,6 +192,15 @@ multinomial(zero = NULL, parallel = FALSE, nointercept = NULL,
   be applied to the \bold{A} matrix instead.
 
 }
+
+  \item{\dots}{
+  any additional arguments fed into
+  \code{multinomial()}, since
+  \code{multinomial1()} only differs from
+  \code{multinomial()} with respect to
+  \code{refLevel = 1}.
+
+  }
 
 
 }
@@ -436,16 +456,17 @@ Generally altered, inflated, truncated and deflated regression.
 }
 \seealso{
   \code{\link{multilogitlink}},
-  \code{\link{margeff}},
+  \code{\link{wsdm}},
+  \code{\link{copsd}},
   \code{\link{cumulative}},
   \code{\link{acat}},
   \code{\link{cratio}},
   \code{\link{sratio}},
   \code{\link{CM.equid}},
   \code{\link{CommonVGAMffArguments}},
+  \code{\link{margeff}},
   \code{\link{dirichlet}},
   \code{\link{dirmultinomial}},
-  \code{\link{copsd}},
   \code{\link{rrvglm}},
   \code{\link{fill1}},
   \code{\link[stats:Multinom]{Multinomial}},
@@ -465,17 +486,17 @@ Generally altered, inflated, truncated and deflated regression.
 % \code{\link{pneumo}},
 
 
-\examples{
+\examples{\dontrun{
 # Example 1: Regn spline VGAM: marital status versus age
 data(marital.nz)
 ooo <- with(marital.nz, order(age))
 om.nz <- marital.nz[ooo, ]
 fit1 <- vglm(mstatus ~ sm.bs(age), multinomial, om.nz)
 coef(fit1, matrix = TRUE)  # Mostly meaningless
-\dontrun{ with(om.nz,
+with(om.nz,
 matplot(age, fitted(fit1), type = "l", las = 1, lwd = 2))
 legend("topright", leg = colnames(fitted(fit1)),
-       lty = 1:4, col = 1:4, lwd = 2) }
+       lty = 1:4, col = 1:4, lwd = 2)
 
 # Example 2a: a simple example
 set.seed(123)
@@ -521,7 +542,7 @@ apply(predict(fit4, car.all, type = "response"),
       1, which.max)  # Ditto
 
 # Example 5: Using the xij argument (aka conditional logit model)
-\dontrun{ set.seed(111)
+set.seed(111)
 nn <- 100  # Number of people who travel to work
 M <- 3  # There are M+1 models of transport to go to work
 ycounts <- matrix(0, nn, M+1)
